@@ -1,0 +1,64 @@
+{
+  "name": "backend-solar-monitor",
+  "version": "1.0.0",
+  "description": "Backend escalable para plataforma de monitoreo fotovoltaico.",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "nodemon src/server.js",
+    "start": "node src/server.js",
+    "test": "jest --runInBand",
+    "test:unit": "jest tests/unit --runInBand",
+    "test:integration": "jest tests/integration --runInBand",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:push": "prisma db push",
+    "prisma:deploy": "prisma migrate deploy",
+    "prisma:status": "prisma migrate status",
+    "prisma:seed": "prisma db seed",
+    "admin:create": "node scripts/create-admin.js",
+    "db:studio": "prisma studio",
+    "validate:mvp": "node scripts/validate-mvp.js",
+    "validate:installation": "node scripts/validate-installation.js",
+    "db:hardening": "prisma db execute --schema prisma/schema.prisma --file prisma/sql/postgres-hardening.sql",
+    "db:retention": "node scripts/apply-retention.js",
+    "db:install": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-local-database.ps1",
+    "db:verify": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify-installation.ps1",
+    "db:backup": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/backup-database.ps1",
+    "db:restore": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/restore-database.ps1",
+    "db:schedule-backup": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/register-backup-task.ps1",
+    "lint": "node scripts/check-syntax.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "commonjs",
+  "prisma": {
+    "seed": "node prisma/seed.js"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "helmet": "^8.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "morgan": "^1.11.0",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "jest": "^30.4.2",
+    "nodemon": "^3.1.14",
+    "prisma": "^6.19.0",
+    "supertest": "^7.2.2"
+  },
+  "overrides": {
+    "brace-expansion": "5.0.8"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "testMatch": [
+      "**/tests/**/*.test.js"
+    ]
+  }
+}
