@@ -1,7 +1,7 @@
 import { LogOut, Menu, RefreshCw } from "lucide-react";
-import { useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
+import { useLocation } from "@/lib/router";
 import logo1 from "@/assets/logo1.jpeg";
 import logo2 from "@/assets/logo2.png";
 

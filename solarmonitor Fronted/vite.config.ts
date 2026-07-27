@@ -23,18 +23,9 @@ export default defineConfig({
     },
   },
   optimizeDeps: {
-    include: ["react", "react-dom", "react-router-dom", "swr", "sonner", "lucide-react", "motion/react"],
+    include: ["react", "react-dom", "swr", "sonner", "lucide-react", "motion/react"],
   },
   build: {
     chunkSizeWarningLimit: 650,
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          react: ["react", "react-dom", "react-router-dom"],
-          charts: ["recharts"],
-          ui: ["@base-ui/react", "lucide-react", "motion/react", "sonner"],
-        },
-      },
-    },
   },
 });

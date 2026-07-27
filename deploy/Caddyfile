@@ -1,0 +1,12 @@
+:80 {
+	root * "C:\Users\Electricidad\Desktop\proyecto-solar-monitor\solarmonitor Fronted\dist"
+
+	handle /api/* {
+		reverse_proxy 127.0.0.1:3000
+	}
+
+	handle {
+		try_files {path} /index.html
+		file_server
+	}
+}

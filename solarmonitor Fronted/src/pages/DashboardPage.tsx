@@ -10,12 +10,12 @@ import {
   TrendingUp,
   TriangleAlert,
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
 import { EnergyAreaChart } from "@/components/charts/EnergyAreaChart";
 import { EnergyBarChart } from "@/components/charts/EnergyBarChart";
 import { Button } from "@/components/ui/button";
 import { useDashboard } from "@/hooks/useDashboard";
 import { useDevices } from "@/hooks/useDevices";
+import { useNavigate } from "@/lib/router";
 import {
   ChartGranularity,
   DashboardData,

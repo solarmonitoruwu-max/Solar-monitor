@@ -1,7 +1,7 @@
-import { NavLink } from "react-router-dom";
 import { ChartNoAxesCombined, CircleHelp, CloudSun, Cpu, LayoutDashboard, ShieldCheck, Sun, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
+import { NavLink } from "@/lib/router";
 import { cn } from "@/lib/utils";
 import logo1 from "@/assets/logo1.jpeg";
 

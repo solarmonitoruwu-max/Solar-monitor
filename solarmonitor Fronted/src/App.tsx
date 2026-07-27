@@ -1,7 +1,7 @@
 import { Component, ErrorInfo, ReactNode } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "@/components/ui/sonner";
 import { useAuth } from "@/context/AuthContext";
+import { Navigate, useLocation } from "@/lib/router";
 import { AppLayout } from "@/layouts/AppLayout";
 import { DashboardPage } from "@/pages/DashboardPage";
 import { HelpPage } from "@/pages/HelpPage";
@@ -14,24 +14,27 @@ import { WeatherStationPage } from "@/pages/WeatherStationPage";
 export default function App() {
   return (
     <AppErrorBoundary>
-      <Routes>
-        <Route path="/" element={<Navigate to="/login" replace />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/dashboard" element={<Navigate to="/app/dashboard" replace />} />
-        <Route path="/app" element={<AppLayout />}>
-          <Route index element={<RoleHome />} />
-          <Route path="dashboard" element={<RequireRole role="user"><DashboardPage /></RequireRole>} />
-          <Route path="devices" element={<RequireRole role="user"><SystemsPage /></RequireRole>} />
-          <Route path="monitoring" element={<RequireRole role="user"><HistoryPage /></RequireRole>} />
-          <Route path="weather-station" element={<RequireRole role="user"><WeatherStationPage /></RequireRole>} />
-          <Route path="help" element={<RequireRole role="user"><HelpPage /></RequireRole>} />
-          <Route path="users" element={<RequireRole role="admin"><SettingsPage /></RequireRole>} />
-        </Route>
-        <Route path="*" element={<Navigate to="/login" replace />} />
-      </Routes>
+      <AppRoutes />
       <Toaster position="top-right" closeButton richColors />
     </AppErrorBoundary>
   );
+}
+
+function AppRoutes() {
+  const { pathname } = useLocation();
+
+  if (pathname === "/") return <Navigate to="/login" replace />;
+  if (pathname === "/login") return <LoginPage />;
+  if (pathname === "/dashboard") return <Navigate to="/app/dashboard" replace />;
+  if (pathname === "/app") return <AppLayout><RoleHome /></AppLayout>;
+  if (pathname === "/app/dashboard") return <AppLayout><RequireRole role="user"><DashboardPage /></RequireRole></AppLayout>;
+  if (pathname === "/app/devices") return <AppLayout><RequireRole role="user"><SystemsPage /></RequireRole></AppLayout>;
+  if (pathname === "/app/monitoring") return <AppLayout><RequireRole role="user"><HistoryPage /></RequireRole></AppLayout>;
+  if (pathname === "/app/weather-station") return <AppLayout><RequireRole role="user"><WeatherStationPage /></RequireRole></AppLayout>;
+  if (pathname === "/app/help") return <AppLayout><RequireRole role="user"><HelpPage /></RequireRole></AppLayout>;
+  if (pathname === "/app/users") return <AppLayout><RequireRole role="admin"><SettingsPage /></RequireRole></AppLayout>;
+
+  return <Navigate to="/login" replace />;
 }
 
 class AppErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {

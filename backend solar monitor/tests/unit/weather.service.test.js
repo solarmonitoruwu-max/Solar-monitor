@@ -77,4 +77,34 @@ describe("WeatherService", () => {
       granularity: "day",
     }));
   });
+
+  test("conviven ingestion HTTP y guardado Modbus en el mismo servicio", async () => {
+    const repository = repositoryMock();
+    const service = new WeatherService(repository);
+
+    await service.ingest({
+      deviceId: "device-weather-1",
+      deviceKey: repository.key,
+      protocol: "HTTP_REST",
+      payload: { temperatureC: 24, humidityPct: 60 },
+    });
+    await service.saveWeatherReading("device-weather-1", {
+      temperatureC: 25,
+      humidityPct: 61,
+      irradianceWm2: 700,
+      windSpeedMs: 2,
+    }, "MODBUS_TCP");
+
+    expect(repository.saveReading).toHaveBeenNthCalledWith(1, expect.objectContaining({ protocol: "HTTP_REST" }));
+    expect(repository.saveReading).toHaveBeenNthCalledWith(2, expect.objectContaining({ protocol: "MODBUS_TCP" }));
+  });
+
+  test("dashboard bloquea lecturas de otra cuenta usando userId", async () => {
+    const repository = repositoryMock();
+    const service = new WeatherService(repository);
+
+    await service.getDashboard({}, "other-user");
+
+    expect(repository.getDashboardData).toHaveBeenCalledWith(expect.objectContaining({ userId: "other-user" }));
+  });
 });

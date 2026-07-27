@@ -144,13 +144,29 @@ function parseCorsOrigin() {
     throw configurationError("CORS_ORIGIN no puede ser * cuando las credenciales estan habilitadas.");
   }
 
-  try {
-    const url = new URL(value);
-    if (!["http:", "https:"].includes(url.protocol)) throw new Error();
-  } catch {
-    throw configurationError("CORS_ORIGIN debe ser un origen HTTP o HTTPS valido.");
+  const origins = value
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+  if (origins.length === 0) {
+    throw configurationError("CORS_ORIGIN debe contener al menos un origen HTTP o HTTPS valido.");
   }
-  return value;
+
+  for (const origin of origins) {
+    try {
+      const url = new URL(origin);
+      if (!["http:", "https:"].includes(url.protocol)) throw new Error();
+    } catch {
+      throw configurationError(`CORS_ORIGIN contiene un origen invalido: "${origin}".`);
+    }
+  }
+  return origins;
+}
+
+function parseString(name, fallback) {
+  const value = process.env[name]?.trim();
+  return value || fallback;
 }
 
 const nodeEnv = parseNodeEnv();
@@ -187,6 +203,19 @@ const env = {
   deviceIngestionRateLimitMax: parsePositiveInteger("DEVICE_INGESTION_RATE_LIMIT_MAX", 120),
   readinessTimeoutMs: parsePositiveInteger("READINESS_TIMEOUT_MS", 3000),
   googleClientId: process.env.GOOGLE_CLIENT_ID?.trim() || "",
+  weatherModbus: {
+    enabled: parseBoolean("WEATHER_MODBUS_ENABLED", true),
+    host: parseString("WEATHER_MODBUS_HOST", "192.168.18.3"),
+    port: parsePositiveInteger("WEATHER_MODBUS_PORT", 502),
+    unitId: parsePositiveInteger("WEATHER_MODBUS_UNIT_ID", 1),
+    startAddress: parseNonNegativeInteger("WEATHER_MODBUS_START_ADDRESS", 0),
+    quantity: parsePositiveInteger("WEATHER_MODBUS_QUANTITY", 4),
+    pollIntervalMs: parsePositiveInteger("WEATHER_MODBUS_POLL_INTERVAL_MS", 5000),
+    saveIntervalMs: parsePositiveInteger("WEATHER_MODBUS_SAVE_INTERVAL_MS", 30000),
+    timeoutMs: parsePositiveInteger("WEATHER_MODBUS_TIMEOUT_MS", 3000),
+    accountEmail: parseString("WEATHER_MODBUS_ACCOUNT_EMAIL", "monitoreometeorologico@gmail.com").toLowerCase(),
+    deviceName: parseString("WEATHER_MODBUS_DEVICE_NAME", "Estación meteorológica PLC"),
+  },
 };
 
 module.exports = { env };

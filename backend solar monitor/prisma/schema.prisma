@@ -28,6 +28,7 @@ enum DeviceStatus {
 
 enum IngestionProtocol {
   HTTP_REST
+  MODBUS_TCP
   MQTT
   WEBSOCKET
   TCP

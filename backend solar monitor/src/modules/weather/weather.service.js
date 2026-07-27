@@ -81,6 +81,10 @@ class WeatherService {
       throw new AppError("Clave de dispositivo invalida", 401);
     }
 
+    return this.saveWeatherReading(deviceId, payload, protocol);
+  }
+
+  async saveWeatherReading(deviceId, payload, protocol = "UNKNOWN") {
     const reading = normalizeWeatherReading(payload);
     const now = new Date();
     if (reading.timestamp.getTime() > now.getTime() + 5 * 60 * 1000) {

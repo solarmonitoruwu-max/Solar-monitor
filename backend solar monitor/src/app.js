@@ -11,10 +11,28 @@ const { buildRoutes } = require("./routes");
 function createApp() {
   const app = express();
   const routes = buildRoutes();
+  const allowedOriginSuffixes = [".vercel.app", ".trycloudflare.com"];
 
   app.set("trust proxy", env.trustProxy);
   app.use(helmet());
-  app.use(cors({ origin: env.corsOrigin, credentials: true }));
+  app.use(cors({
+    origin(origin, callback) {
+      if (!origin) return callback(null, true);
+      if (env.corsOrigin.includes(origin)) return callback(null, true);
+
+      try {
+        const hostname = new URL(origin).hostname;
+        if (allowedOriginSuffixes.some((suffix) => hostname.endsWith(suffix))) {
+          return callback(null, true);
+        }
+      } catch {
+        return callback(new Error("Origen CORS invalido."));
+      }
+
+      return callback(new Error("Origen CORS no permitido."));
+    },
+    credentials: true,
+  }));
   app.use(express.json({ limit: "1mb" }));
   app.use(morgan("combined", {
     stream: {

@@ -1,0 +1,1 @@
+ALTER TYPE "IngestionProtocol" ADD VALUE IF NOT EXISTS 'MODBUS_TCP';

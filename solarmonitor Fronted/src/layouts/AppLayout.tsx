@@ -1,10 +1,10 @@
-import { useState } from "react";
-import { Navigate, Outlet } from "react-router-dom";
+import { ReactNode, useState } from "react";
 import { AppSidebar } from "@/components/navigation/AppSidebar";
 import { Topbar } from "@/components/navigation/Topbar";
 import { useAuth } from "@/context/AuthContext";
+import { Navigate } from "@/lib/router";
 
-export function AppLayout() {
+export function AppLayout({ children }: { children: ReactNode }) {
   const { isAuthenticated } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -20,7 +20,7 @@ export function AppLayout() {
         <div className="flex min-w-0 flex-1 flex-col">
           <Topbar onMenuClick={() => setSidebarOpen(true)} />
           <main className="flex-1 px-4 py-6 md:px-8 lg:px-10 lg:py-8">
-            <Outlet />
+            {children}
           </main>
         </div>
       </div>

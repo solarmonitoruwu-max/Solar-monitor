@@ -1,4 +1,6 @@
 const { Prisma } = require("@prisma/client");
+const bcrypt = require("bcryptjs");
+const crypto = require("crypto");
 const { prisma } = require("../../config/prisma");
 const { startOfHour, startOfDay } = require("../ingestion/time-buckets");
 
@@ -41,6 +43,42 @@ async function upsertSummary(tx, { dispositivoId, metrica, granularidad, periodo
 }
 
 class WeatherRepository {
+  findUserByEmail(email) {
+    return prisma.usuario.findFirst({
+      where: { email: { equals: email.toLowerCase(), mode: "insensitive" } },
+    });
+  }
+
+  async findOrCreateModbusWeatherDevice({ userId, deviceName }) {
+    const existing = await prisma.dispositivo.findFirst({
+      where: {
+        usuarioId: userId,
+        activo: true,
+        OR: [
+          { nombre: { equals: deviceName, mode: "insensitive" } },
+          { nombre: { contains: "meteor", mode: "insensitive" } },
+          { nombre: { contains: "weather", mode: "insensitive" } },
+        ],
+      },
+      orderBy: { createdAt: "asc" },
+    });
+    if (existing) return existing;
+
+    return prisma.dispositivo.create({
+      data: {
+        usuarioId: userId,
+        nombre: deviceName,
+        tipo: "OTHER",
+        modelo: "Siemens LOGO! 12/24RCE",
+        fuenteDatos: "BIDIRECTIONAL",
+        estado: "OFFLINE",
+        intervaloMuestreoSegundos: 5,
+        claveIngestaHash: await bcrypt.hash(crypto.randomBytes(32).toString("hex"), 12),
+        metadata: { source: "MODBUS_TCP", plc: "Siemens LOGO! 12/24RCE" },
+      },
+    });
+  }
+
   findDevice(id) {
     return prisma.dispositivo.findUnique({ where: { id } });
   }
