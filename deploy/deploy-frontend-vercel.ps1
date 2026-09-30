@@ -1,8 +1,8 @@
-$ErrorActionPreference = "Stop"
-
 param(
   [Parameter(Mandatory = $true)][string]$ApiUrl
 )
+
+$ErrorActionPreference = "Stop"
 
 $frontendRoot = "C:\Users\Electricidad\Desktop\proyecto-solar-monitor\solarmonitor Fronted"
 $vercel = "C:\Users\Electricidad\AppData\Roaming\npm\vercel.cmd"

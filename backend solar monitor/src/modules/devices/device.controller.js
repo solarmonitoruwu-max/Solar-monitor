@@ -26,6 +26,18 @@ class DeviceController {
       });
       res.status(201).json(device);
     });
+
+    this.delete = asyncHandler(async (req, res) => {
+      const result = await service.delete(req.params.id, req.user.id);
+      await auditEvent({
+        userId: req.user?.id,
+        action: "DELETE",
+        table: "Dispositivos",
+        recordId: req.params.id,
+        ip: req.ip,
+      });
+      res.json(result);
+    });
   }
 }
 

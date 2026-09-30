@@ -16,13 +16,23 @@ import {
   User,
   WeatherDashboardData,
 } from "@/types";
+import { connectionErrorMessage, responseErrorMessage } from "./apiErrors";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? "/api";
 const AUTH_STORAGE_KEY = "solarmonitor.auth";
 
+async function fetchWithConnectionMessage(url: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") throw error;
+    throw new Error(connectionErrorMessage(navigator.onLine === false));
+  }
+}
+
 async function request<T>(endpoint: string, init?: RequestInit): Promise<T> {
   const session = getStoredSession();
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+  const response = await fetchWithConnectionMessage(`${API_BASE_URL}${endpoint}`, {
     headers: {
       "Content-Type": "application/json",
       ...(session ? { Authorization: `Bearer ${session.token}` } : {}),
@@ -37,7 +47,7 @@ async function request<T>(endpoint: string, init?: RequestInit): Promise<T> {
       window.dispatchEvent(new Event("auth:unauthorized"));
     }
     const payload = await response.json().catch(() => null) as { message?: string } | null;
-    throw new Error(payload?.message ?? `API error ${response.status}: ${endpoint}`);
+    throw new Error(responseErrorMessage(response.status, payload?.message));
   }
 
   return response.json() as Promise<T>;
@@ -57,32 +67,15 @@ export const api = {
       throw new Error("La contraseña debe tener al menos 6 caracteres");
     }
 
-    let response: Response;
-    try {
-      response = await fetch(`${API_BASE_URL}/auth/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-    } catch {
-      throw new Error("No se pudo conectar con el servidor. Verifica tu red o que el backend este iniciado.");
-    }
+    const response = await fetchWithConnectionMessage(`${API_BASE_URL}/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
 
     if (!response.ok) {
       const payload = await response.json().catch(() => null) as { message?: string } | null;
-      if (payload?.message) {
-        throw new Error(payload.message);
-      }
-
-      if (response.status >= 500) {
-        throw new Error("El servidor no pudo procesar el inicio de sesión. Intenta nuevamente en unos momentos.");
-      }
-
-      if (response.status === 401) {
-        throw new Error("Credenciales incorrectas");
-      }
-
-      throw new Error(`No se pudo iniciar sesión (código ${response.status}).`);
+      throw new Error(responseErrorMessage(response.status, payload?.message, true));
     }
 
     const session = await response.json() as AuthSession;
@@ -95,20 +88,15 @@ export const api = {
       throw new Error("No se recibió la credencial de Google");
     }
 
-    let response: Response;
-    try {
-      response = await fetch(`${API_BASE_URL}/auth/google`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ credential }),
-      });
-    } catch {
-      throw new Error("No se pudo conectar con el servidor para iniciar con Google.");
-    }
+    const response = await fetchWithConnectionMessage(`${API_BASE_URL}/auth/google`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ credential }),
+    });
 
     if (!response.ok) {
       const payload = await response.json().catch(() => null) as { message?: string } | null;
-      throw new Error(payload?.message ?? "No se pudo iniciar sesión con Google.");
+      throw new Error(responseErrorMessage(response.status, payload?.message, true));
     }
 
     const session = await response.json() as AuthSession;
@@ -212,6 +200,12 @@ export const api = {
     return request<CreatedDevice>("/devices", {
       method: "POST",
       body: JSON.stringify(input),
+    });
+  },
+
+  async deleteDevice(id: string): Promise<{ id: string }> {
+    return request<{ id: string }>(`/devices/${id}`, {
+      method: "DELETE",
     });
   },
 };

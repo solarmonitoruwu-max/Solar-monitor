@@ -48,7 +48,7 @@ export function WeatherStationPage() {
     return (
       <WeatherMessage
         title="No se pudo consultar meteorología"
-        description="Revisa la conexión con el backend y vuelve a intentarlo."
+        description="No pudimos cargar tus datos. Revisa tu conexión a Internet y vuelve a intentarlo en unos momentos."
         action={<Button onClick={() => mutate()}><RefreshCw />Reintentar</Button>}
       />
     );

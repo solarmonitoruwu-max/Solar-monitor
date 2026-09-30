@@ -13,6 +13,7 @@ DATABASE_URL="postgresql://postgres:<password>@localhost:5432/solar_monitor?sche
 JWT_SECRET="<secreto-local-seguro>"
 PORT=3000
 CORS_ORIGIN="http://localhost:5173"
+PUBLIC_API_URL="https://URL-PUBLICA.trycloudflare.com"
 ```
 
 Para ejecutar detras de Caddy en la PC institucional:
@@ -96,6 +97,23 @@ LOGIN_RATE_LIMIT_WINDOW_MS=900000
 - El administrador gestiona cuentas y no recibe acceso al monitoreo de los operadores.
 
 ## Ingesta HTTP
+
+`PUBLIC_API_URL` es la direccion publica del backend, por ejemplo la URL `https://xxxxx.trycloudflare.com` detectada por Cloudflare Tunnel. El backend la entrega al frontend para que la pantalla Dispositivos muestre:
+
+- `BACKEND_URL`: direccion publica del servidor.
+- `DEVICE_ID`: identificador del dispositivo.
+- `DEVICE_KEY`: clave que autoriza el envio de datos; solo se muestra al registrar un dispositivo nuevo.
+- Endpoint completo: `BACKEND_URL + /api/ingestion/devices/DEVICE_ID/readings`.
+
+La ruta local de Windows del log de Cloudflare no debe colocarse en el ESP32. El ESP32 puede enviar desde cualquier red con Internet usando la URL publica HTTPS; para HTTPS debe usar `WiFiClientSecure`.
+
+Ejemplo sin credenciales reales:
+
+```cpp
+const char* BACKEND_URL = "https://URL-PUBLICA.trycloudflare.com";
+const char* DEVICE_ID = "DEVICE_ID_GENERADO";
+const char* DEVICE_KEY = "DEVICE_KEY_GENERADO";
+```
 
 ```http
 POST /api/ingestion/devices/:deviceId/readings

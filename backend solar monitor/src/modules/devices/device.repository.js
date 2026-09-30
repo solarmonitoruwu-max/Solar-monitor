@@ -28,6 +28,13 @@ class DeviceRepository {
       include: deviceInclude,
     });
   }
+
+  deactivate(id, userId) {
+    return prisma.dispositivo.updateMany({
+      where: { id, usuarioId: userId, activo: true },
+      data: { activo: false },
+    });
+  }
 }
 
 module.exports = { DeviceRepository };

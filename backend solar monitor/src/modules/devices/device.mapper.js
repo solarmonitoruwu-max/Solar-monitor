@@ -11,7 +11,18 @@ function mapReadingDetails(reading) {
   };
 }
 
-function mapDevice(device) {
+function buildDeviceEndpoints(deviceId, backendUrl = "") {
+  const solarPath = `/api/ingestion/devices/${deviceId}/readings`;
+  const weatherPath = `/api/ingestion/devices/${deviceId}/weather-readings`;
+
+  return {
+    solar: backendUrl ? `${backendUrl}${solarPath}` : solarPath,
+    weather: backendUrl ? `${backendUrl}${weatherPath}` : weatherPath,
+  };
+}
+
+function mapDevice(device, options = {}) {
+  const backendUrl = options.publicApiUrl || "";
   const readings = Array.isArray(device.ultimaLecturas) ? device.ultimaLecturas : [];
   const fallbackReading = device.ultimaLectura ?? null;
   const allReadings = [...readings];
@@ -43,6 +54,8 @@ function mapDevice(device) {
     status,
     lastSeen: device.ultimoContacto,
     sampleIntervalSeconds: device.intervaloMuestreoSegundos,
+    backendUrl,
+    endpoints: buildDeviceEndpoints(device.id, backendUrl),
     ultimaLectura: mapReadingDetails(latestReading),
     ultimaGeneracion: mapReadingDetails(generationReading),
     ultimoConsumo: mapReadingDetails(consumptionReading),
@@ -58,4 +71,4 @@ function mapDevice(device) {
   };
 }
 
-module.exports = { mapDevice };
+module.exports = { buildDeviceEndpoints, mapDevice };

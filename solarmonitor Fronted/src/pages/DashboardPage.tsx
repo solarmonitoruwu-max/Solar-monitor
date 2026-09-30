@@ -16,12 +16,14 @@ import { Button } from "@/components/ui/button";
 import { useDashboard } from "@/hooks/useDashboard";
 import { useDevices } from "@/hooks/useDevices";
 import { useNavigate } from "@/lib/router";
+import { api } from "@/services/api";
 import {
   ChartGranularity,
   DashboardData,
   DashboardEnergyPoint,
   DashboardRangeFilter,
   Device,
+  DeviceHistoryReading,
   EnergyPoint,
 } from "@/types";
 import {
@@ -49,6 +51,8 @@ export function DashboardPage() {
   const [chartType, setChartType] = useState<"area" | "bar">("area");
   const [selectedRange, setSelectedRange] = useState<DashboardRangeFilter>("24h");
   const [selectedGranularity, setSelectedGranularity] = useState<ChartGranularity>("hour");
+  const [reportDate, setReportDate] = useState(() => formatDateInputValue(new Date()));
+  const [isExportingReport, setIsExportingReport] = useState(false);
   const { data, isLoading, isValidating, error, mutate } = useDashboard(selectedRange, selectedGranularity);
   const { data: deviceData } = useDevices();
   const devices = deviceData ?? [];
@@ -80,7 +84,7 @@ export function DashboardPage() {
     return (
       <DashboardErrorState
         title="No se pudo cargar el dashboard"
-        description="Revisa la conexión con el backend o vuelve a intentarlo."
+        description={error instanceof Error ? error.message : "No pudimos cargar tus datos. Vuelve a intentarlo en unos momentos."}
         onRetry={() => mutate()}
       />
     );
@@ -118,59 +122,67 @@ export function DashboardPage() {
         : "Lecturas de potencia";
 
   async function exportarPDF() {
-    const { jsPDF } = await import("jspdf");
-    const pdf = new jsPDF({ unit: "mm", format: "a4" });
-    const selectedRangeLabel = RANGE_OPTIONS.find((option) => option.value === selectedRange)?.label ?? selectedRange;
-    const selectedGranularityLabel = GRANULARITY_OPTIONS.find((option) => option.value === selectedGranularity)?.label ?? selectedGranularity;
-    let y = 16;
+    setIsExportingReport(true);
+    try {
+      const { jsPDF } = await import("jspdf");
+      const selectedGranularityLabel = GRANULARITY_OPTIONS.find((option) => option.value === selectedGranularity)?.label ?? selectedGranularity;
+      const reportBounds = getLocalDayBounds(reportDate);
+      const reportReadings = await fetchDeviceHistoryForDay(reportBounds.start, reportBounds.end);
+      const reportChartData = aggregateHistoryForReport(reportReadings, selectedGranularity);
+      const reportSummary = summarizeReportData(reportChartData);
+      const pdf = new jsPDF({ unit: "mm", format: "a4" });
+      let y = 16;
 
-    const writeBlock = (title: string, lines: string[]) => {
-      if (y > 265) {
-        pdf.addPage();
-        y = 16;
-      }
-
-      pdf.setFont("helvetica", "bold");
-      pdf.setFontSize(13);
-      pdf.text(title, 16, y);
-      y += 7;
-
-      pdf.setFont("helvetica", "normal");
-      pdf.setFontSize(10);
-
-      lines.forEach((line) => {
-        const wrapped = pdf.splitTextToSize(line, 178);
-        if (y + wrapped.length * 5 > 280) {
+      const writeBlock = (title: string, lines: string[]) => {
+        if (y > 265) {
           pdf.addPage();
           y = 16;
         }
-        pdf.text(wrapped, 16, y);
-        y += wrapped.length * 5 + 1.5;
-      });
 
-      y += 3;
-    };
+        pdf.setFont("helvetica", "bold");
+        pdf.setFontSize(13);
+        pdf.text(title, 16, y);
+        y += 7;
 
-    writeBlock("Reporte Solar Monitor", [
-      `Generado: ${new Date().toLocaleString("es-EC")}`,
-      `Rango seleccionado: ${selectedRangeLabel}`,
-      `Granularidad seleccionada: ${selectedGranularityLabel}`,
-      `Generación actual: ${formatMetricValue(metrics.generationPower.value, metrics.generationPower.unit)}`,
-      `Consumo actual: ${formatMetricValue(metrics.consumptionPower.value, metrics.consumptionPower.unit)}`,
-      `Balance actual: ${formatMetricValue(metrics.powerBalance.value, metrics.powerBalance.unit)}`,
-      `Última lectura: ${latestReading ? formatDateTime(latestReading) : "Sin lecturas"}`,
-    ]);
+        pdf.setFont("helvetica", "normal");
+        pdf.setFontSize(10);
 
-    writeBlock(
-      "Serie mostrada en dashboard",
-      chartData.length
-        ? chartData.map((point) => (
-            `${formatTooltipLabel(point.timestamp, selectedGranularity)} | Generación: ${point.generationPowerKw.toFixed(2)} kW | Consumo: ${point.consumptionPowerKw.toFixed(2)} kW | Balance: ${point.powerBalanceKw === undefined ? "No comparable" : `${point.powerBalanceKw.toFixed(2)} kW`}`
-          ))
-        : ["No existen datos para el rango seleccionado."],
-    );
+        lines.forEach((line) => {
+          const wrapped = pdf.splitTextToSize(line, 178);
+          if (y + wrapped.length * 5 > 280) {
+            pdf.addPage();
+            y = 16;
+          }
+          pdf.text(wrapped, 16, y);
+          y += wrapped.length * 5 + 1.5;
+        });
 
-    pdf.save(`solar-monitor-${selectedRange}-${selectedGranularity}-${new Date().toISOString().slice(0, 10)}.pdf`);
+        y += 3;
+      };
+
+      writeBlock("Reporte Solar Monitor", [
+        `Generado: ${new Date().toLocaleString("es-EC")}`,
+        `Fecha seleccionada: ${formatReportDate(reportDate)}`,
+        `Granularidad seleccionada: ${selectedGranularityLabel}`,
+        `Lecturas encontradas: ${reportReadings.length}`,
+        `Promedio generacion: ${formatNumberKw(reportSummary.averageGeneration)}`,
+        `Promedio consumo: ${formatNumberKw(reportSummary.averageConsumption)}`,
+        `Balance promedio: ${formatNumberKw(reportSummary.averageBalance)}`,
+      ]);
+
+      writeBlock(
+        "Serie del dia seleccionado",
+        reportChartData.length
+          ? reportChartData.map((point) => (
+              `${formatTooltipLabel(point.timestamp, selectedGranularity)} | Generación: ${point.generationPowerKw.toFixed(2)} kW | Consumo: ${point.consumptionPowerKw.toFixed(2)} kW | Balance: ${point.powerBalanceKw === undefined ? "No comparable" : `${point.powerBalanceKw.toFixed(2)} kW`}`
+            ))
+          : ["No existen lecturas para la fecha seleccionada."],
+      );
+
+      pdf.save(`solar-monitor-${reportDate}-${selectedGranularity}.pdf`);
+    } finally {
+      setIsExportingReport(false);
+    }
   }
 
   return (
@@ -383,21 +395,154 @@ export function DashboardPage() {
           <article className="surface-card rounded-[1.75rem] p-5">
             <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Exportar</p>
             <p className="mt-2 text-sm leading-6 text-slate-600">
-              Descarga un resumen textual del rango y la granularidad que estás viendo ahora mismo.
+              Descarga un PDF con las lecturas del día elegido usando la granularidad seleccionada.
             </p>
+            <label className="mt-4 block text-xs font-bold uppercase tracking-wider text-slate-500" htmlFor="report-date">
+              Fecha del reporte
+            </label>
+            <input
+              id="report-date"
+              type="date"
+              value={reportDate}
+              onChange={(event) => setReportDate(event.target.value)}
+              className="mt-2 h-10 w-full rounded-2xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800 shadow-sm outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
+            />
             <Button
               type="button"
               className="mt-4 w-full justify-center rounded-2xl"
               onClick={exportarPDF}
+              disabled={isExportingReport}
             >
               <Download className="h-4 w-4" />
-              Descargar reporte
+              {isExportingReport ? "Preparando PDF..." : "Descargar reporte"}
             </Button>
           </article>
         </div>
       </section>
     </div>
   );
+}
+
+async function fetchDeviceHistoryForDay(start: Date, end: Date) {
+  const readings: DeviceHistoryReading[] = [];
+  let page = 1;
+  let totalPages = 1;
+
+  do {
+    const response = await api.getDeviceHistory({
+      page,
+      limit: 500,
+      startDate: start.toISOString(),
+      endDate: end.toISOString(),
+    });
+    readings.push(...response.data);
+    totalPages = response.meta.totalPages || 1;
+    page += 1;
+  } while (page <= totalPages);
+
+  return readings;
+}
+
+function aggregateHistoryForReport(readings: DeviceHistoryReading[], granularity: ChartGranularity): EnergyPoint[] {
+  const buckets = new Map<string, { generation: number[]; consumption: number[]; outOfRange: boolean }>();
+
+  readings.forEach((reading) => {
+    const timestamp = new Date(reading.timestamp || reading.fechaLectura);
+    if (!isValidDate(timestamp)) return;
+
+    const power = getHistoryPower(reading);
+    if (power === null) return;
+
+    const bucketTimestamp = getBucketTimestamp(timestamp, granularity);
+    const bucket = buckets.get(bucketTimestamp) ?? { generation: [], consumption: [], outOfRange: false };
+
+    if (reading.dataSource === "GENERATION") bucket.generation.push(power);
+    if (reading.dataSource === "CONSUMPTION") bucket.consumption.push(power);
+    bucket.outOfRange ||= Boolean(reading.outOfRange);
+    buckets.set(bucketTimestamp, bucket);
+  });
+
+  return Array.from(buckets.entries())
+    .map(([timestamp, bucket]) => {
+      const generationPowerKw = average(bucket.generation) ?? 0;
+      const consumptionPowerKw = average(bucket.consumption) ?? 0;
+      const hasGeneration = bucket.generation.length > 0;
+      const hasConsumption = bucket.consumption.length > 0;
+
+      return {
+        timestamp,
+        generationPowerKw,
+        consumptionPowerKw,
+        powerBalanceKw: hasGeneration && hasConsumption ? Number((generationPowerKw - consumptionPowerKw).toFixed(3)) : undefined,
+        outOfRange: bucket.outOfRange,
+      };
+    })
+    .sort((left, right) => new Date(left.timestamp).getTime() - new Date(right.timestamp).getTime());
+}
+
+function getHistoryPower(reading: DeviceHistoryReading) {
+  const value = reading.dataSource === "GENERATION"
+    ? reading.generationPowerKw ?? reading.power
+    : reading.dataSource === "CONSUMPTION"
+      ? reading.consumptionPowerKw ?? reading.power
+      : reading.power;
+  const numericValue = value === null || value === undefined ? null : Number(value);
+  return numericValue !== null && Number.isFinite(numericValue) ? numericValue : null;
+}
+
+function getBucketTimestamp(date: Date, granularity: ChartGranularity) {
+  const bucket = new Date(date);
+  bucket.setSeconds(0, 0);
+
+  if (granularity === "hour") {
+    bucket.setMinutes(0, 0, 0);
+  }
+
+  if (granularity === "day") {
+    bucket.setHours(0, 0, 0, 0);
+  }
+
+  if (granularity === "month") {
+    bucket.setDate(1);
+    bucket.setHours(0, 0, 0, 0);
+  }
+
+  return bucket.toISOString();
+}
+
+function summarizeReportData(points: EnergyPoint[]) {
+  return {
+    averageGeneration: average(points.map((point) => point.generationPowerKw)),
+    averageConsumption: average(points.map((point) => point.consumptionPowerKw)),
+    averageBalance: average(points.map((point) => point.powerBalanceKw ?? null)),
+  };
+}
+
+function average(values: Array<number | null | undefined>) {
+  const validValues = values
+    .map((value) => value === null || value === undefined ? null : Number(value))
+    .filter((value): value is number => value !== null && Number.isFinite(value));
+  if (!validValues.length) return null;
+  return Number((validValues.reduce((sum, value) => sum + value, 0) / validValues.length).toFixed(3));
+}
+
+function getLocalDayBounds(dateValue: string) {
+  const safeDate = dateValue || formatDateInputValue(new Date());
+  const start = new Date(`${safeDate}T00:00:00`);
+  const end = new Date(`${safeDate}T23:59:59.999`);
+  return { start, end };
+}
+
+function formatDateInputValue(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function formatReportDate(dateValue: string) {
+  const { start } = getLocalDayBounds(dateValue);
+  return isValidDate(start) ? start.toLocaleDateString("es-EC") : dateValue;
 }
 
 function toRenderableChartData(points: DashboardEnergyPoint[]): EnergyPoint[] {

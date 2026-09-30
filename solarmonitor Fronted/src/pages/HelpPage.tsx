@@ -1,215 +1,272 @@
-import { CloudSun, Cpu, Download, HelpCircle, KeyRound, LayoutDashboard, LogIn, ShieldCheck, SunMedium, WifiOff } from "lucide-react";
+import type { ReactNode } from "react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ChevronDown,
+  ClipboardCheck,
+  CloudSun,
+  Cpu,
+  HelpCircle,
+  KeyRound,
+  LayoutDashboard,
+  Link as LinkIcon,
+  ListChecks,
+  SunMedium,
+  TerminalSquare,
+  Wifi,
+} from "lucide-react";
+import { NavLink } from "@/lib/router";
+
+const helpSections = [
+  ["Primeros pasos", "primeros-pasos"],
+  ["Registrar dispositivo", "registrar-dispositivo"],
+  ["Guardar credenciales", "guardar-credenciales"],
+  ["Conectar panel solar", "panel-solar"],
+  ["Conectar estación meteorológica", "meteorologia"],
+  ["Ver datos en Dashboard", "dashboard"],
+  ["Problemas frecuentes", "problemas"],
+  ["Checklist final", "checklist"],
+];
 
 const quickStartSteps = [
   "Inicia sesión con tu cuenta de usuario operativo.",
-  "Entra a Dispositivos y registra tu ESP32 o Raspberry Pi.",
-  "Guarda el DEVICE_ID y DEVICE_KEY al crear el dispositivo.",
-  "Elige Panel solar o Estación meteorológica para ver el endpoint correcto.",
-  "Carga esos datos en tu equipo IoT y revisa el Dashboard.",
+  "Entra a Dispositivos y registra tu ESP32, Raspberry Pi u otro equipo IoT.",
+  "Copia BACKEND_URL, DEVICE_ID y DEVICE_KEY al crear el dispositivo.",
+  "Elige el endpoint correcto: panel solar o estación meteorológica.",
+  "Carga el código en tu equipo y revisa si aparecen lecturas en Dashboard.",
 ];
 
-const solarFields = [
-  ["timestamp", "Fecha y hora de la lectura."],
-  ["generation.power", "Potencia generada en kW."],
-  ["generation.voltage", "Voltaje medido en generación."],
-  ["generation.current", "Corriente medida en generación."],
-  ["consumption.power", "Potencia consumida en kW."],
-  ["consumption.voltage", "Voltaje medido en consumo."],
-  ["consumption.current", "Corriente medida en consumo."],
+const registerSteps = [
+  "Abre Dispositivos.",
+  "Presiona Nuevo dispositivo.",
+  "Selecciona tipo de equipo y modelo.",
+  "Guarda el DEVICE_ID y el DEVICE_KEY que muestra la app.",
+  "Descarga el código base correspondiente y pega tus credenciales.",
 ];
 
-const weatherFields = [
-  ["timestamp", "Fecha y hora de la lectura."],
-  ["temperature", "Temperatura ambiente."],
-  ["humidity", "Humedad relativa."],
-  ["irradiance", "Irradiancia solar."],
-  ["windSpeed", "Velocidad del viento."],
+const dashboardChecks = [
+  "Si el Dashboard está vacío, probablemente todavía no llegó ninguna lectura.",
+  "Revisa que el dispositivo esté creado en Dispositivos.",
+  "Confirma que el endpoint use el DEVICE_ID correcto.",
+  "Confirma que el código use el DEVICE_KEY guardado al crear el dispositivo.",
+  "Espera unos segundos y actualiza el rango del Dashboard.",
+];
+
+const finalChecklist = [
+  "Dispositivo creado",
+  "DEVICE_ID copiado",
+  "DEVICE_KEY guardado en lugar seguro",
+  "Endpoint correcto seleccionado",
+  "WiFi funcionando",
+  "Payload JSON válido",
+  "Lecturas visibles en Dashboard",
 ];
 
 const troubleshooting = [
   {
-    title: "No puedo iniciar sesión",
-    text: "Revisa correo, contraseña, conexión de red y que el servidor esté encendido. Si el error menciona servidor, espera unos segundos y vuelve a intentar.",
+    code: "-1",
+    title: "El equipo no llegó al backend",
+    text: "Suele indicar problema de WiFi, DNS, HTTPS, BACKEND_URL o túnel no disponible. Revisa que la URL no tenga espacios y que empiece con https://.",
   },
   {
-    title: "Entré con una cuenta nueva y no veo datos",
-    text: "Es normal. Cada usuario tiene sus propios dispositivos y lecturas. Registra un dispositivo nuevo y conecta tu ESP32 o Raspberry Pi.",
+    code: "400",
+    title: "JSON inválido",
+    text: "El backend recibió la solicitud, pero el contenido no cumple el formato esperado. Revisa nombres de campos, comas, llaves y que los valores sean numéricos.",
   },
   {
-    title: "No veo una opción en el menú",
-    text: "El administrador solo gestiona usuarios. El usuario operativo ve dashboard, dispositivos, monitoreo, meteorología y ayuda.",
+    code: "401/403",
+    title: "Clave rechazada",
+    text: "El DEVICE_KEY no corresponde al DEVICE_ID, está incompleto o no se envió en el header x-device-key. Si perdiste la clave, crea un nuevo dispositivo.",
   },
   {
-    title: "El dispositivo aparece sin conexión",
-    text: "Revisa que el equipo esté encendido, con WiFi, usando la IP correcta del backend, el DEVICE_ID correcto y el DEVICE_KEY generado por la app.",
-  },
-  {
-    title: "El ESP32 muestra Status: -1",
-    text: "Normalmente significa que no pudo conectarse al backend. Revisa IP, puerto, backend encendido, misma red y que no exista un espacio accidental en la URL.",
-  },
-  {
-    title: "El ESP32 muestra 401 o 403",
-    text: "El backend recibió la solicitud, pero rechazó la clave. Revisa el header x-device-key, DEVICE_KEY y que pertenezca al mismo DEVICE_ID.",
-  },
-  {
-    title: "El ESP32 muestra 404",
-    text: "El endpoint está mal escrito. Solar usa /readings y meteorología usa /weather-readings.",
-  },
-  {
-    title: "El ESP32 muestra 400",
-    text: "El JSON no cumple el formato esperado. Revisa nombres de campos, números válidos y que el payload corresponda al endpoint elegido.",
-  },
-  {
-    title: "Perdí el DEVICE_KEY",
-    text: "Por seguridad solo se muestra al crear el dispositivo. Registra un dispositivo nuevo y guarda la nueva clave.",
-  },
-  {
-    title: "No aparecen puntos en el gráfico",
-    text: "Cambia el rango o la granularidad. Puede que existan datos históricos, pero no dentro del rango seleccionado.",
-  },
-  {
-    title: "Los datos aparecen antiguos",
-    text: "La app conserva la última lectura, pero no la presenta como actual si dejó de recibir datos. Revisa conexión y tiempo de envío del dispositivo.",
-  },
-  {
-    title: "El balance no aparece",
-    text: "El balance solo se muestra cuando generación y consumo pertenecen al mismo periodo temporal.",
-  },
-  {
-    title: "Meteorología no muestra datos",
-    text: "Selecciona Estación meteorológica en Dispositivos, usa /weather-readings y envía temperatura, humedad, irradiancia o viento.",
-  },
-  {
-    title: "El reporte sale vacío",
-    text: "Revisa que el dashboard tenga datos en el rango y granularidad seleccionados antes de descargar.",
+    code: "404",
+    title: "Ruta incorrecta",
+    text: "El endpoint está mal escrito. Panel solar usa /readings y meteorología usa /weather-readings.",
   },
 ];
 
-const connectionChecklist = [
-  "PC servidor encendida.",
-  "Backend y base de datos activos.",
-  "ESP32 o Raspberry Pi encendido.",
-  "WiFi conectado.",
-  "BACKEND_IP correcto.",
-  "DEVICE_ID correcto.",
-  "DEVICE_KEY correcto.",
-  "Endpoint correcto para solar o meteorología.",
-  "Payload JSON válido.",
-];
+const solarPayload = `{
+  "generation": {
+    "voltage": 32.5,
+    "current": 5.0,
+    "power": 162.5,
+    "energy": 12.35
+  },
+  "consumption": {
+    "voltage": 120.0,
+    "current": 1.1,
+    "power": 132.0,
+    "energy": 8.75
+  }
+}`;
+
+const weatherPayload = `{
+  "temperatureC": 26.5,
+  "humidityPct": 58.0,
+  "irradianceWm2": 740.0,
+  "windSpeedMs": 2.4,
+  "windDirectionDeg": 135.0,
+  "pressureHpa": 1013.0,
+  "rainfallMm": 0.0
+}`;
 
 export function HelpPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <section className="surface-card rounded-[2rem] p-7">
+      <section className="surface-card rounded-[2rem] p-7" id="inicio">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="text-xs font-black uppercase tracking-[0.35em] text-emerald-700">Centro de ayuda</p>
-            <h1 className="mt-3 font-display text-4xl text-slate-950 md:text-5xl">Manual rápido de Solar Monitor</h1>
+            <h1 className="mt-3 font-display text-4xl text-slate-950 md:text-5xl">Conectar equipos a Solar Monitor</h1>
             <p className="mt-3 max-w-3xl text-base leading-7 text-slate-600">
-              Guía práctica para usar la aplicación, registrar dispositivos y conectar un panel solar o una estación meteorológica.
+              Guía rápida para registrar un dispositivo, guardar credenciales y enviar lecturas desde ESP32 o Raspberry Pi.
             </p>
           </div>
           <div className="rounded-3xl border border-emerald-100 bg-emerald-50/80 p-4 text-sm text-emerald-900">
-            <p className="font-black">Idea clave</p>
-            <p className="mt-1 leading-6">Un ESP32 o Raspberry Pi puede enviar datos solares, meteorológicos o ambos según cómo esté configurado.</p>
+            <p className="font-black">Resumen</p>
+            <p className="mt-1 leading-6">Dispositivo IoT → API de SolarMonitor → PostgreSQL → Dashboard.</p>
           </div>
         </div>
       </section>
 
-      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <HelpMetric icon={<LogIn />} title="Inicio" text="Accede con tu correo y contraseña. La app abre la vista correspondiente según tu rol." />
-        <HelpMetric icon={<LayoutDashboard />} title="Dashboard" text="Consulta generación, consumo, balance, última lectura, gráficos y reportes." />
-        <HelpMetric icon={<Cpu />} title="Dispositivos" text="Registra el monitor IoT y copia sus credenciales de conexión." />
-        <HelpMetric icon={<CloudSun />} title="Meteorología" text="Revisa temperatura, humedad, irradiancia solar y viento." />
+      <section className="surface-card rounded-[2rem] p-5">
+        <SectionTitle icon={<ListChecks />} title="Índice" />
+        <nav className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4" aria-label="Secciones de ayuda">
+          {helpSections.map(([label, id]) => (
+            <a
+              key={id}
+              href={`#${id}`}
+              className="rounded-2xl border border-slate-200 bg-white/85 px-4 py-3 text-sm font-bold text-slate-700 transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-800"
+            >
+              {label}
+            </a>
+          ))}
+        </nav>
       </section>
 
-      <section className="grid gap-5 lg:grid-cols-[0.9fr_1.1fr]">
-        <article className="surface-card rounded-[2rem] p-6">
-          <SectionTitle icon={<HelpCircle />} title="Primeros pasos" />
-          <ol className="mt-5 space-y-3">
-            {quickStartSteps.map((step, index) => (
-              <li key={step} className="flex gap-3 rounded-2xl border border-slate-200 bg-white/80 p-3 text-sm leading-6 text-slate-600">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-xs font-black text-white">
-                  {index + 1}
-                </span>
-                {step}
-              </li>
-            ))}
-          </ol>
-        </article>
+      <section className="grid gap-4 md:grid-cols-3">
+        <NavCard to="/app/devices" icon={<Cpu />} title="Ir a Dispositivos" text="Crear equipos, copiar DEVICE_ID y descargar código base." />
+        <NavCard to="/app/dashboard" icon={<LayoutDashboard />} title="Ir al Dashboard" text="Ver generación, consumo, balance e históricos solares." />
+        <NavCard to="/app/weather-station" icon={<CloudSun />} title="Ir a Meteorología" text="Consultar temperatura, humedad, irradiancia y viento." />
+      </section>
 
-        <article className="surface-card rounded-[2rem] p-6">
-          <SectionTitle icon={<KeyRound />} title="Credenciales de conexión" />
-          <p className="mt-3 text-sm leading-6 text-slate-600">
-            Todo equipo IoT necesita dos valores generados por SolarMonitor. El DEVICE_ID identifica al dispositivo y el DEVICE_KEY autoriza que el backend acepte sus lecturas.
+      <section className="grid gap-5 lg:grid-cols-[0.95fr_1.05fr]">
+        <HelpPanel id="primeros-pasos" icon={<HelpCircle />} title="Primeros pasos" defaultOpen>
+          <NumberedList items={quickStartSteps} />
+        </HelpPanel>
+
+        <HelpPanel id="registrar-dispositivo" icon={<Cpu />} title="Registrar dispositivo" defaultOpen>
+          <NumberedList items={registerSteps} />
+          <p className="mt-4 rounded-2xl border border-slate-200 bg-slate-50/90 p-4 text-sm leading-6 text-slate-600">
+            Un mismo equipo puede enviar datos solares, meteorológicos o ambos si el código usa el endpoint correcto.
           </p>
-          <div className="mt-5 grid gap-3 md:grid-cols-2">
-            <CodeBlock label="DEVICE_ID" value="Se muestra siempre en Dispositivos" />
-            <CodeBlock label="DEVICE_KEY" value="Solo aparece al crear el dispositivo" />
+        </HelpPanel>
+      </section>
+
+      <section id="guardar-credenciales" className="surface-card rounded-[2rem] border-amber-200/80 p-6">
+        <SectionTitle icon={<KeyRound />} title="DEVICE_KEY" />
+        <div className="mt-5 grid gap-4 lg:grid-cols-[1fr_1fr]">
+          <div className="rounded-2xl border border-amber-100 bg-amber-50/85 p-5 text-amber-950">
+            <p className="font-black">Solo aparece una vez</p>
+            <p className="mt-2 text-sm leading-6">
+              El DEVICE_KEY es secreto. SolarMonitor lo muestra únicamente al crear el dispositivo para evitar que otra persona pueda enviar datos en su nombre.
+            </p>
           </div>
-          <div className="mt-4 rounded-2xl border border-amber-100 bg-amber-50/80 p-4 text-sm leading-6 text-amber-900">
-            Si pierdes el DEVICE_KEY, registra un nuevo dispositivo y guarda la clave generada.
+          <div className="rounded-2xl border border-slate-200 bg-white/85 p-5">
+            <p className="font-black text-slate-950">Qué debes guardar</p>
+            <ul className="mt-3 space-y-2 text-sm leading-6 text-slate-600">
+              <li>BACKEND_URL: dirección pública del servidor.</li>
+              <li>DEVICE_ID: identificador del dispositivo.</li>
+              <li>DEVICE_KEY: clave secreta de envío.</li>
+            </ul>
           </div>
-        </article>
+        </div>
+        <div className="mt-4 rounded-2xl border border-rose-100 bg-rose-50/80 p-4 text-sm leading-6 text-rose-900">
+          Si pierdes el DEVICE_KEY, no se puede recuperar. Registra un nuevo dispositivo y guarda la nueva clave en un lugar seguro.
+        </div>
       </section>
 
       <section className="grid gap-5 lg:grid-cols-2">
-        <ConnectionCard
+        <ConnectionBlock
+          id="panel-solar"
           icon={<SunMedium />}
           title="Conectar panel solar"
-          endpoint="POST /api/ingestion/devices/:deviceId/readings"
-          description="Usa esta conexión para enviar generación, consumo o ambos desde un ESP32 o Raspberry Pi."
-          fields={solarFields}
+          endpoint="https://BACKEND_URL/api/ingestion/devices/DEVICE_ID/readings"
+          notes={[
+            "Usa este endpoint para generación, consumo o ambos.",
+            "El DEVICE_KEY se envía en el header x-device-key.",
+            "El payload debe contener números válidos.",
+          ]}
         />
-        <ConnectionCard
+        <ConnectionBlock
+          id="meteorologia"
           icon={<CloudSun />}
           title="Conectar estación meteorológica"
-          endpoint="POST /api/ingestion/devices/:deviceId/weather-readings"
-          description="Usa esta conexión para enviar temperatura, humedad, irradiancia solar y velocidad del viento."
-          fields={weatherFields}
-        />
-      </section>
-
-      <section className="grid gap-5 lg:grid-cols-3">
-        <InfoCard
-          icon={<ShieldCheck />}
-          title="Cuentas separadas"
-          text="Cada usuario operativo ve sus propios dispositivos, lecturas solares, lecturas meteorológicas y configuración de monitoreo."
-        />
-        <InfoCard
-          icon={<Download />}
-          title="Reportes"
-          text="El reporte descargado respeta el rango y la granularidad que estás viendo en el dashboard."
-        />
-        <InfoCard
-          icon={<WifiOff />}
-          title="Datos antiguos"
-          text="Si no llegan lecturas recientes, la app muestra la última lectura disponible sin presentarla como dato actual."
+          endpoint="https://BACKEND_URL/api/ingestion/devices/DEVICE_ID/weather-readings"
+          notes={[
+            "Usa este endpoint para temperatura, humedad, irradiancia y viento.",
+            "También usa el mismo header x-device-key.",
+            "No mezcles el endpoint solar con el payload meteorológico.",
+          ]}
         />
       </section>
 
       <section className="surface-card rounded-[2rem] p-6">
-        <SectionTitle icon={<WifiOff />} title="Problemas frecuentes" />
+        <SectionTitle icon={<TerminalSquare />} title="Probar conexión manualmente" />
+        <p className="mt-3 text-sm leading-6 text-slate-600">
+          Esta sección es solo documentación. No envía datos automáticamente ni ejecuta llamadas al backend.
+        </p>
+        <div className="mt-5 grid gap-4 lg:grid-cols-2">
+          <ExampleBlock
+            title="Endpoint solar"
+            endpoint="POST https://BACKEND_URL/api/ingestion/devices/DEVICE_ID/readings"
+            payload={solarPayload}
+          />
+          <ExampleBlock
+            title="Endpoint meteorológico"
+            endpoint="POST https://BACKEND_URL/api/ingestion/devices/DEVICE_ID/weather-readings"
+            payload={weatherPayload}
+          />
+        </div>
+        <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50/90 p-4 text-sm leading-6 text-slate-600">
+          Header requerido: <span className="font-mono font-bold text-slate-900">x-device-key: DEVICE_KEY</span>
+        </div>
+      </section>
+
+      <HelpPanel id="dashboard" icon={<LayoutDashboard />} title="Ver datos en Dashboard" defaultOpen>
+        <div className="grid gap-3 md:grid-cols-2">
+          {dashboardChecks.map((item) => (
+            <div key={item} className="flex gap-3 rounded-2xl border border-slate-200 bg-white/85 p-3 text-sm leading-6 text-slate-600">
+              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+              <span>{item}</span>
+            </div>
+          ))}
+        </div>
+      </HelpPanel>
+
+      <section id="problemas" className="surface-card rounded-[2rem] p-6">
+        <SectionTitle icon={<AlertTriangle />} title="Problemas frecuentes" />
         <div className="mt-5 grid gap-3 md:grid-cols-2">
           {troubleshooting.map((item) => (
-            <article key={item.title} className="rounded-2xl border border-slate-200 bg-white/85 p-4">
-              <h3 className="font-black text-slate-950">{item.title}</h3>
-              <p className="mt-2 text-sm leading-6 text-slate-600">{item.text}</p>
+            <article key={item.code} className="rounded-2xl border border-slate-200 bg-white/85 p-4">
+              <div className="flex items-center gap-3">
+                <span className="rounded-xl bg-slate-950 px-3 py-1 font-mono text-xs font-black text-emerald-200">{item.code}</span>
+                <h3 className="font-black text-slate-950">{item.title}</h3>
+              </div>
+              <p className="mt-3 text-sm leading-6 text-slate-600">{item.text}</p>
             </article>
           ))}
         </div>
       </section>
 
-      <section className="surface-card rounded-[2rem] p-6">
-        <SectionTitle icon={<ShieldCheck />} title="Checklist rápido de conexión" />
-        <div className="mt-5 grid gap-3 md:grid-cols-3">
-          {connectionChecklist.map((item, index) => (
-            <div key={item} className="flex gap-3 rounded-2xl border border-slate-200 bg-white/85 p-3 text-sm text-slate-600">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-xs font-black text-emerald-700">
-                {index + 1}
-              </span>
-              <span className="leading-6">{item}</span>
-            </div>
+      <section id="checklist" className="surface-card rounded-[2rem] p-6">
+        <SectionTitle icon={<ClipboardCheck />} title="Checklist final" />
+        <div className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {finalChecklist.map((item) => (
+            <label key={item} className="flex min-h-16 items-center gap-3 rounded-2xl border border-slate-200 bg-white/85 p-4 text-sm font-bold text-slate-700">
+              <input type="checkbox" className="h-4 w-4 rounded border-slate-300 text-emerald-600" />
+              {item}
+            </label>
           ))}
         </div>
       </section>
@@ -217,19 +274,7 @@ export function HelpPage() {
   );
 }
 
-function HelpMetric({ icon, title, text }: { icon: React.ReactNode; title: string; text: string }) {
-  return (
-    <article className="surface-card rounded-[1.75rem] p-5">
-      <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
-        {icon}
-      </div>
-      <h2 className="mt-4 font-black text-slate-950">{title}</h2>
-      <p className="mt-2 text-sm leading-6 text-slate-600">{text}</p>
-    </article>
-  );
-}
-
-function SectionTitle({ icon, title }: { icon: React.ReactNode; title: string }) {
+function SectionTitle({ icon, title }: { icon: ReactNode; title: string }) {
   return (
     <div className="flex items-center gap-3">
       <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-100 text-slate-700">
@@ -240,57 +285,105 @@ function SectionTitle({ icon, title }: { icon: React.ReactNode; title: string })
   );
 }
 
-function CodeBlock({ label, value }: { label: string; value: string }) {
+function HelpPanel({
+  id,
+  icon,
+  title,
+  children,
+  defaultOpen = false,
+}: {
+  id: string;
+  icon: ReactNode;
+  title: string;
+  children: ReactNode;
+  defaultOpen?: boolean;
+}) {
   return (
-    <div className="rounded-2xl bg-slate-950 p-4">
-      <p className="text-[10px] font-black uppercase tracking-[0.28em] text-emerald-300">{label}</p>
-      <p className="mt-2 text-sm text-emerald-50">{value}</p>
-    </div>
+    <details id={id} className="surface-card group rounded-[2rem] p-6" open={defaultOpen}>
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
+        <SectionTitle icon={icon} title={title} />
+        <ChevronDown className="h-5 w-5 shrink-0 text-slate-500 transition group-open:rotate-180" />
+      </summary>
+      <div className="mt-5">{children}</div>
+    </details>
   );
 }
 
-function ConnectionCard({
+function NumberedList({ items }: { items: string[] }) {
+  return (
+    <ol className="space-y-3">
+      {items.map((item, index) => (
+        <li key={item} className="flex gap-3 rounded-2xl border border-slate-200 bg-white/80 p-3 text-sm leading-6 text-slate-600">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-xs font-black text-white">
+            {index + 1}
+          </span>
+          {item}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function NavCard({ to, icon, title, text }: { to: string; icon: ReactNode; title: string; text: string }) {
+  return (
+    <NavLink
+      to={to}
+      className="surface-card rounded-[1.75rem] p-5 transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-xl"
+    >
+      <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
+        {icon}
+      </div>
+      <h2 className="mt-4 font-black text-slate-950">{title}</h2>
+      <p className="mt-2 text-sm leading-6 text-slate-600">{text}</p>
+    </NavLink>
+  );
+}
+
+function ConnectionBlock({
+  id,
   icon,
   title,
   endpoint,
-  description,
-  fields,
+  notes,
 }: {
-  icon: React.ReactNode;
+  id: string;
+  icon: ReactNode;
   title: string;
   endpoint: string;
-  description: string;
-  fields: string[][];
+  notes: string[];
 }) {
   return (
-    <article className="surface-card rounded-[2rem] p-6">
+    <article id={id} className="surface-card rounded-[2rem] p-6">
       <SectionTitle icon={icon} title={title} />
-      <p className="mt-3 text-sm leading-6 text-slate-600">{description}</p>
-      <p className="mt-5 break-all rounded-2xl bg-slate-950 px-4 py-3 font-mono text-sm leading-6 text-emerald-200">
-        {endpoint}
-      </p>
-      <div className="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white/85">
-        {fields.map(([field, meaning]) => (
-          <div key={field} className="grid gap-2 border-b border-slate-100 px-4 py-3 text-sm last:border-b-0 md:grid-cols-[170px_1fr]">
-            <span className="font-mono text-xs font-bold text-slate-900">{field}</span>
-            <span className="text-slate-600">{meaning}</span>
-          </div>
-        ))}
+      <div className="mt-5 rounded-2xl bg-slate-950 p-4">
+        <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.28em] text-emerald-300">
+          <LinkIcon className="h-4 w-4" />
+          Endpoint
+        </div>
+        <p className="mt-3 break-all font-mono text-sm leading-6 text-emerald-50">{endpoint}</p>
       </div>
+      <ul className="mt-4 space-y-2 text-sm leading-6 text-slate-600">
+        {notes.map((note) => (
+          <li key={note} className="flex gap-2">
+            <Wifi className="mt-1 h-4 w-4 shrink-0 text-emerald-600" />
+            <span>{note}</span>
+          </li>
+        ))}
+      </ul>
     </article>
   );
 }
 
-function InfoCard({ icon, title, text }: { icon: React.ReactNode; title: string; text: string }) {
+function ExampleBlock({ title, endpoint, payload }: { title: string; endpoint: string; payload: string }) {
   return (
-    <article className="surface-card rounded-[1.75rem] p-5">
-      <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
-          {icon}
-        </div>
-        <h2 className="font-black text-slate-950">{title}</h2>
-      </div>
-      <p className="mt-3 text-sm leading-6 text-slate-600">{text}</p>
+    <article className="rounded-2xl border border-slate-200 bg-white/85 p-4">
+      <h3 className="font-black text-slate-950">{title}</h3>
+      <p className="mt-3 break-all rounded-xl bg-slate-950 px-3 py-2 font-mono text-xs leading-5 text-emerald-200">
+        {endpoint}
+      </p>
+      <pre className="mt-3 max-h-80 overflow-auto rounded-xl bg-slate-950 p-3 font-mono text-xs leading-5 text-emerald-50">
+        {payload}
+      </pre>
     </article>
   );
 }

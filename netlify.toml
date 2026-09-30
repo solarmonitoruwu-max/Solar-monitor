@@ -1,0 +1,10 @@
+# Prepared for a separate preview project; not deployed.
+[build]
+  base = "solarmonitor Fronted"
+  command = "npm run build"
+  publish = "dist"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

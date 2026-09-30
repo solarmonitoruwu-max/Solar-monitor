@@ -202,6 +202,11 @@ export interface Device {
   status: "online" | "attention" | "offline";
   lastSeen: string | null;
   sampleIntervalSeconds: number;
+  backendUrl?: string;
+  endpoints?: {
+    solar: string;
+    weather: string;
+  };
   readings: {
     voltage: number;
     current: number;
@@ -246,7 +251,9 @@ export interface CreatedDevice extends Device {
   ingestion: {
     key: string;
     header: string;
+    backendUrl?: string;
     endpoint: string;
+    endpointUrl?: string;
     method?: string;
     contentType?: string;
     examplePayload?: DeviceReadingPayload;

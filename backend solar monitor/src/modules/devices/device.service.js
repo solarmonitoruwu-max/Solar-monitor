@@ -1,8 +1,9 @@
 const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
 const { z } = require("zod");
+const { env } = require("../../config/env");
 const { AppError } = require("../../shared/errors");
-const { mapDevice } = require("./device.mapper");
+const { buildDeviceEndpoints, mapDevice } = require("./device.mapper");
 
 const createDeviceSchema = z.object({
   name: z.string().min(2).max(80),
@@ -31,10 +32,15 @@ function normalizeDataSource(dataSource) {
 }
 
 function buildConnectionGuide(device, ingestionKey) {
+  const endpoint = `/api/ingestion/devices/${device.id}/readings`;
+  const endpoints = buildDeviceEndpoints(device.id, env.publicApiUrl);
+
   return {
     key: ingestionKey,
     header: "x-device-key",
-    endpoint: `/api/ingestion/devices/${device.id}/readings`,
+    backendUrl: env.publicApiUrl,
+    endpoint,
+    endpointUrl: endpoints.solar,
     method: "POST",
     contentType: "application/json",
     examplePayload: {
@@ -61,13 +67,13 @@ class DeviceService {
 
   async getAll(userId) {
     const devices = await this.repository.findAll(userId);
-    return devices.map(mapDevice);
+    return devices.map((device) => mapDevice(device, { publicApiUrl: env.publicApiUrl }));
   }
 
   async getById(id, userId) {
     const device = await this.repository.findById(id, userId);
     if (!device || !device.activo) throw new AppError("Dispositivo no encontrado", 404);
-    return mapDevice(device);
+    return mapDevice(device, { publicApiUrl: env.publicApiUrl });
   }
 
   async create(payload, userId) {
@@ -88,9 +94,15 @@ class DeviceService {
     });
 
     return {
-      ...mapDevice(device),
+      ...mapDevice(device, { publicApiUrl: env.publicApiUrl }),
       ingestion: buildConnectionGuide(device, ingestionKey),
     };
+  }
+
+  async delete(id, userId) {
+    const result = await this.repository.deactivate(id, userId);
+    if (!result.count) throw new AppError("Dispositivo no encontrado", 404);
+    return { id };
   }
 }
 

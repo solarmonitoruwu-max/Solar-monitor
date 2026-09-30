@@ -169,6 +169,19 @@ function parseString(name, fallback) {
   return value || fallback;
 }
 
+function parseOptionalHttpOrigin(name) {
+  const value = process.env[name]?.trim();
+  if (!value) return "";
+
+  try {
+    const url = new URL(value);
+    if (!["http:", "https:"].includes(url.protocol)) throw new Error();
+    return url.origin;
+  } catch {
+    throw configurationError(`${name} debe ser una URL HTTP o HTTPS valida.`);
+  }
+}
+
 const nodeEnv = parseNodeEnv();
 const legacyApiEnabled = parseBoolean("LEGACY_API_ENABLED");
 const simulationEnabled = parseBoolean("SIMULATION_ENABLED");
@@ -203,6 +216,7 @@ const env = {
   deviceIngestionRateLimitMax: parsePositiveInteger("DEVICE_INGESTION_RATE_LIMIT_MAX", 120),
   readinessTimeoutMs: parsePositiveInteger("READINESS_TIMEOUT_MS", 3000),
   googleClientId: process.env.GOOGLE_CLIENT_ID?.trim() || "",
+  publicApiUrl: parseOptionalHttpOrigin("PUBLIC_API_URL"),
   weatherModbus: {
     enabled: parseBoolean("WEATHER_MODBUS_ENABLED", true),
     host: parseString("WEATHER_MODBUS_HOST", "192.168.18.3"),
