@@ -1,0 +1,12 @@
+{
+  "framework": "vite",
+  "buildCommand": "npm --prefix \"solarmonitor Fronted\" run build",
+  "installCommand": "npm --prefix \"solarmonitor Fronted\" ci --no-audit --no-fund",
+  "outputDirectory": "solarmonitor Fronted/dist",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}
