@@ -340,7 +340,7 @@ export function SystemsPage() {
             <div className="mt-4 space-y-3 rounded-2xl border border-slate-200 bg-slate-50/90 p-4 text-sm leading-6 text-slate-600">
               <p>La ruta de Windows del log no va en el ESP32; solo usa la URL pública HTTPS.</p>
               <p>El ESP32 puede enviar datos desde cualquier red con Internet usando BACKEND_URL. Para HTTPS usa WiFiClientSecure.</p>
-              <pre className="overflow-x-auto rounded-xl bg-slate-950 p-3 font-mono text-[11px] leading-5 text-emerald-100">{`const char* BACKEND_URL = "https://URL-PUBLICA.trycloudflare.com";
+              <pre className="overflow-x-auto rounded-xl bg-slate-950 p-3 font-mono text-[11px] leading-5 text-emerald-100">{`const char* BACKEND_URL = "BACKEND_URL_DE_TU_DISPOSITIVO";
 const char* DEVICE_ID = "DEVICE_ID_GENERADO";
 const char* DEVICE_KEY = "DEVICE_KEY_GENERADO";`}</pre>
             </div>

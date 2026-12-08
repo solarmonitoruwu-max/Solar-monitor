@@ -26,6 +26,10 @@ class UserRepository {
     return prisma.usuario.update({ where: { id }, data, include: userWithRole });
   }
 
+  countDevices(usuarioId) {
+    return prisma.dispositivo.count({ where: { usuarioId } });
+  }
+
   delete(id) {
     return prisma.usuario.delete({ where: { id } });
   }

@@ -6,6 +6,7 @@ import {
   ClipboardCheck,
   CloudSun,
   Cpu,
+  Database,
   HelpCircle,
   KeyRound,
   LayoutDashboard,
@@ -26,6 +27,34 @@ const helpSections = [
   ["Ver datos en Dashboard", "dashboard"],
   ["Problemas frecuentes", "problemas"],
   ["Checklist final", "checklist"],
+  ["Tus datos", "tus-datos"],
+];
+
+const dataAnswers = [
+  {
+    question: "¿Dónde se guardan?",
+    answer: "En la base de datos del servidor de Solar Monitor. No se guardan en tu celular ni en tu navegador.",
+  },
+  {
+    question: "¿Quién puede verlos?",
+    answer: "En la aplicación, cada cuenta ve solamente sus propios dispositivos y lecturas. El responsable del servidor administra la base de datos y las copias.",
+  },
+  {
+    question: "¿Hay copias de seguridad?",
+    answer: "El servidor está configurado para crear una copia diaria y conservarla durante 30 días.",
+  },
+  {
+    question: "¿Puedo descargarlos?",
+    answer: "Las lecturas solares se descargan en PDF, un día a la vez, desde el Dashboard.",
+  },
+  {
+    question: "¿Qué pasa si elimino un dispositivo?",
+    answer: "Deja de aparecer en tu cuenta, pero sus lecturas se conservan en el servidor.",
+  },
+  {
+    question: "¿Y si no hay conexión?",
+    answer: "Si el servidor no está disponible, no podrás consultar la información ni se recibirán lecturas nuevas. Lo que ya estaba guardado se mantiene.",
+  },
 ];
 
 const quickStartSteps = [
@@ -66,7 +95,7 @@ const troubleshooting = [
   {
     code: "-1",
     title: "El equipo no llegó al backend",
-    text: "Suele indicar problema de WiFi, DNS, HTTPS, BACKEND_URL o túnel no disponible. Revisa que la URL no tenga espacios y que empiece con https://.",
+    text: "Suele indicar problema de WiFi, DNS, HTTPS, BACKEND_URL o servidor no disponible. Revisa que la URL no tenga espacios y que empiece con https://.",
   },
   {
     code: "400",
@@ -191,7 +220,7 @@ export function HelpPage() {
           id="panel-solar"
           icon={<SunMedium />}
           title="Conectar panel solar"
-          endpoint="https://BACKEND_URL/api/ingestion/devices/DEVICE_ID/readings"
+          endpoint="BACKEND_URL/api/ingestion/devices/DEVICE_ID/readings"
           notes={[
             "Usa este endpoint para generación, consumo o ambos.",
             "El DEVICE_KEY se envía en el header x-device-key.",
@@ -202,7 +231,7 @@ export function HelpPage() {
           id="meteorologia"
           icon={<CloudSun />}
           title="Conectar estación meteorológica"
-          endpoint="https://BACKEND_URL/api/ingestion/devices/DEVICE_ID/weather-readings"
+          endpoint="BACKEND_URL/api/ingestion/devices/DEVICE_ID/weather-readings"
           notes={[
             "Usa este endpoint para temperatura, humedad, irradiancia y viento.",
             "También usa el mismo header x-device-key.",
@@ -219,12 +248,12 @@ export function HelpPage() {
         <div className="mt-5 grid gap-4 lg:grid-cols-2">
           <ExampleBlock
             title="Endpoint solar"
-            endpoint="POST https://BACKEND_URL/api/ingestion/devices/DEVICE_ID/readings"
+            endpoint="POST BACKEND_URL/api/ingestion/devices/DEVICE_ID/readings"
             payload={solarPayload}
           />
           <ExampleBlock
             title="Endpoint meteorológico"
-            endpoint="POST https://BACKEND_URL/api/ingestion/devices/DEVICE_ID/weather-readings"
+            endpoint="POST BACKEND_URL/api/ingestion/devices/DEVICE_ID/weather-readings"
             payload={weatherPayload}
           />
         </div>
@@ -257,6 +286,18 @@ export function HelpPage() {
             </article>
           ))}
         </div>
+      </section>
+
+      <section id="tus-datos" className="surface-card rounded-[2rem] p-6">
+        <SectionTitle icon={<Database />} title="Tus datos" />
+        <dl className="mt-5 grid gap-3 md:grid-cols-2">
+          {dataAnswers.map((item) => (
+            <div key={item.question} className="rounded-2xl border border-slate-200 bg-white/85 p-4">
+              <dt className="font-black text-slate-950">{item.question}</dt>
+              <dd className="mt-2 text-sm leading-6 text-slate-600">{item.answer}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
 
       <section id="checklist" className="surface-card rounded-[2rem] p-6">

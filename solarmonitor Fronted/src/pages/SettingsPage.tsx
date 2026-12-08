@@ -179,7 +179,8 @@ export function SettingsPage() {
                 <p className="text-lg font-black text-slate-950">Eliminar cuenta</p>
                 <p className="mt-2 text-sm leading-6 text-slate-600">
                   Vas a eliminar la cuenta de <strong className="text-slate-950">{userToDelete.name}</strong>.
-                  Esta acción no se puede deshacer.
+                  Esta acción no se puede deshacer. Las cuentas con dispositivos no se pueden eliminar,
+                  para proteger su historial de lecturas.
                 </p>
                 <p className="mt-2 break-all rounded-2xl bg-slate-50 px-3 py-2 text-sm text-slate-500">
                   {userToDelete.email}

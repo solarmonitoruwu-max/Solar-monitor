@@ -81,6 +81,13 @@ class UserService {
   }
 
   async delete(id) {
+    // Borrar la cuenta eliminaria en cascada sus dispositivos y todas sus lecturas.
+    if (await this.repository.countDevices(id)) {
+      throw new AppError(
+        "No se puede eliminar: la cuenta tiene dispositivos e historial de lecturas que se perderian.",
+        409,
+      );
+    }
     await this.repository.delete(id);
     return { id };
   }

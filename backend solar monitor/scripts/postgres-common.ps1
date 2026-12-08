@@ -44,7 +44,7 @@ function Find-PostgresTool {
 
   $installRoot = "C:\Program Files\PostgreSQL"
   $candidate = Get-ChildItem -LiteralPath $installRoot -Directory -ErrorAction SilentlyContinue |
-    Sort-Object { [version]$_.Name } -Descending |
+    Sort-Object { [version]"$($_.Name -replace '[^\d.]', '').0" } -Descending |
     ForEach-Object { Join-Path $_.FullName "bin\$Name.exe" } |
     Where-Object { Test-Path -LiteralPath $_ } |
     Select-Object -First 1

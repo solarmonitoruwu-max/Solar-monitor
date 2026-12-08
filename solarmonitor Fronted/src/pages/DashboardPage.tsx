@@ -10,6 +10,7 @@ import {
   TrendingUp,
   TriangleAlert,
 } from "lucide-react";
+import { toast } from "sonner";
 import { EnergyAreaChart } from "@/components/charts/EnergyAreaChart";
 import { EnergyBarChart } from "@/components/charts/EnergyBarChart";
 import { Button } from "@/components/ui/button";
@@ -45,6 +46,8 @@ const GRANULARITY_OPTIONS: Array<{ value: ChartGranularity; label: string }> = [
   { value: "day", label: "Días" },
   { value: "month", label: "Meses" },
 ];
+
+type ReportPoint = EnergyPoint & { hasGeneration: boolean; hasConsumption: boolean };
 
 export function DashboardPage() {
   const navigate = useNavigate();
@@ -174,12 +177,14 @@ export function DashboardPage() {
         "Serie del dia seleccionado",
         reportChartData.length
           ? reportChartData.map((point) => (
-              `${formatTooltipLabel(point.timestamp, selectedGranularity)} | Generación: ${point.generationPowerKw.toFixed(2)} kW | Consumo: ${point.consumptionPowerKw.toFixed(2)} kW | Balance: ${point.powerBalanceKw === undefined ? "No comparable" : `${point.powerBalanceKw.toFixed(2)} kW`}`
+              `${formatTooltipLabel(point.timestamp, selectedGranularity)} | Generación: ${point.hasGeneration ? `${point.generationPowerKw.toFixed(2)} kW` : "Sin datos"} | Consumo: ${point.hasConsumption ? `${point.consumptionPowerKw.toFixed(2)} kW` : "Sin datos"} | Balance: ${point.powerBalanceKw === undefined ? "No comparable" : `${point.powerBalanceKw.toFixed(2)} kW`}`
             ))
           : ["No existen lecturas para la fecha seleccionada."],
       );
 
       pdf.save(`solar-monitor-${reportDate}-${selectedGranularity}.pdf`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "No se pudo generar el reporte");
     } finally {
       setIsExportingReport(false);
     }
@@ -223,8 +228,8 @@ export function DashboardPage() {
         />
         <LatestReadingCard
           timestamp={latestReading}
-          generation={metrics.generationPower.value}
-          consumption={metrics.consumptionPower.value}
+          generation={generationAvailable ? metrics.generationPower.value : null}
+          consumption={consumptionAvailable ? metrics.consumptionPower.value : null}
           balance={metrics.powerBalance.value}
         />
       </section>
@@ -443,7 +448,7 @@ async function fetchDeviceHistoryForDay(start: Date, end: Date) {
   return readings;
 }
 
-function aggregateHistoryForReport(readings: DeviceHistoryReading[], granularity: ChartGranularity): EnergyPoint[] {
+function aggregateHistoryForReport(readings: DeviceHistoryReading[], granularity: ChartGranularity): ReportPoint[] {
   const buckets = new Map<string, { generation: number[]; consumption: number[]; outOfRange: boolean }>();
 
   readings.forEach((reading) => {
@@ -473,6 +478,8 @@ function aggregateHistoryForReport(readings: DeviceHistoryReading[], granularity
         timestamp,
         generationPowerKw,
         consumptionPowerKw,
+        hasGeneration,
+        hasConsumption,
         powerBalanceKw: hasGeneration && hasConsumption ? Number((generationPowerKw - consumptionPowerKw).toFixed(3)) : undefined,
         outOfRange: bucket.outOfRange,
       };
@@ -510,10 +517,10 @@ function getBucketTimestamp(date: Date, granularity: ChartGranularity) {
   return bucket.toISOString();
 }
 
-function summarizeReportData(points: EnergyPoint[]) {
+function summarizeReportData(points: ReportPoint[]) {
   return {
-    averageGeneration: average(points.map((point) => point.generationPowerKw)),
-    averageConsumption: average(points.map((point) => point.consumptionPowerKw)),
+    averageGeneration: average(points.map((point) => point.hasGeneration ? point.generationPowerKw : null)),
+    averageConsumption: average(points.map((point) => point.hasConsumption ? point.consumptionPowerKw : null)),
     averageBalance: average(points.map((point) => point.powerBalanceKw ?? null)),
   };
 }
@@ -829,8 +836,8 @@ function LatestReadingCard({
   balance,
 }: {
   timestamp: string | null;
-  generation: number;
-  consumption: number;
+  generation: number | null;
+  consumption: number | null;
   balance: number | null;
 }) {
   return (
@@ -840,8 +847,8 @@ function LatestReadingCard({
         {timestamp ? formatTooltipLabel(timestamp, "minute") : "Sin lecturas"}
       </p>
       <div className="mt-3 space-y-1.5 text-sm font-semibold">
-        <p className="text-emerald-600">Generación: {formatNumberKw(generation)}</p>
-        <p className="text-blue-600">Consumo: {formatNumberKw(consumption)}</p>
+        <p className="text-emerald-600">Generación: {generation === null ? "Sin datos" : formatNumberKw(generation)}</p>
+        <p className="text-blue-600">Consumo: {consumption === null ? "Sin datos" : formatNumberKw(consumption)}</p>
         <p className={balance === null ? "text-slate-500" : balance >= 0 ? "text-emerald-700" : "text-rose-600"}>
           Comparación: {formatNumberKw(balance)}
         </p>

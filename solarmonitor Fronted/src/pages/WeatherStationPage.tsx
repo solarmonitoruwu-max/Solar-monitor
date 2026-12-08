@@ -13,6 +13,7 @@ import { WeatherChart, WeatherChartMetric } from "@/components/charts/WeatherCha
 import { Button } from "@/components/ui/button";
 import { useWeatherDashboard } from "@/hooks/useWeatherDashboard";
 import { ChartGranularity, DashboardRangeFilter } from "@/types";
+import { formatElapsedTime } from "@/utils/dashboardStatus";
 
 const rangeOptions: Array<{ value: DashboardRangeFilter; label: string }> = [
   { value: "today", label: "Hoy" },
@@ -67,6 +68,16 @@ export function WeatherStationPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-5">
+      {health?.status === "offline" && health.lastSync ? (
+        <div role="alert" className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+          <div>
+            <p className="font-bold">No llegan datos desde el {lastSync} (hace {formatElapsedTime(health.lastSync)}).</p>
+            <p className="mt-0.5 text-amber-800">Los valores de abajo son los últimos registrados. Revisa que la estación tenga energía y conexión.</p>
+          </div>
+        </div>
+      ) : null}
+
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <WeatherMetricCard
           label="Temperatura"
@@ -99,7 +110,7 @@ export function WeatherStationPage() {
           <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
             <div>
               <h1 className="text-lg font-black text-slate-950">Monitoreo meteorológico</h1>
-              <p className="mt-1 text-sm text-slate-500">Variables ambientales registradas por los dispositivos IoT.</p>
+              <p className="mt-1 text-sm text-slate-500">Variables ambientales registradas por tu estación.</p>
             </div>
             <div className="flex flex-wrap gap-2">
               <div className="flex rounded-2xl border border-slate-200 bg-white p-1">
@@ -169,7 +180,7 @@ export function WeatherStationPage() {
                 <CloudSun className="h-9 w-9 text-slate-400" />
                 <h2 className="mt-4 text-lg font-black text-slate-950">Sin datos en el rango seleccionado</h2>
                 <p className="mt-2 max-w-md text-sm leading-6 text-slate-500">
-                  Registra un dispositivo y envía mediciones meteorológicas para comenzar a visualizar el clima.
+                  {health?.lastSync ? `La última lectura fue el ${lastSync}. Prueba un rango más amplio o revisa la estación.` : "Todavía no ha llegado ninguna lectura de tu estación."}
                 </p>
               </div>
             )}
@@ -178,7 +189,7 @@ export function WeatherStationPage() {
 
         <aside className="space-y-4">
           <article className="surface-card rounded-[1.75rem] p-5">
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Conexión HTTP meteorológica</p>
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Conexión de la estación</p>
             <div className="mt-3 flex items-center gap-3">
               <span className={`flex h-11 w-11 items-center justify-center rounded-2xl ${connection.iconTone}`}>
                 {connection.status === "online" ? (
@@ -195,26 +206,6 @@ export function WeatherStationPage() {
               </div>
             </div>
             <p className="mt-4 text-sm leading-6 text-slate-600">{connection.description}</p>
-            <dl className="mt-4 space-y-3 text-sm">
-              <div>
-                <dt className="text-slate-500">Dispositivo</dt>
-                <dd className="font-bold text-slate-900">{health?.deviceName ?? "Sin dispositivo con lecturas"}</dd>
-              </div>
-              <div>
-                <dt className="text-slate-500">Última lectura</dt>
-                <dd className="font-bold text-slate-900">{lastSync}</dd>
-              </div>
-            </dl>
-          </article>
-
-          <article className="surface-card rounded-[1.75rem] p-5">
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Estado de la estación</p>
-            <div className="mt-3 flex items-center gap-3">
-              <span className={`h-3 w-3 rounded-full ${health?.status === "online" ? "bg-emerald-500" : health?.status === "offline" ? "bg-rose-500" : "bg-slate-300"}`} />
-              <p className="font-black text-slate-950">
-                {health?.status === "online" ? "En línea" : health?.status === "offline" ? "Sin conexión" : "Sin configurar"}
-              </p>
-            </div>
             <dl className="mt-4 space-y-3 text-sm">
               <div>
                 <dt className="text-slate-500">Dispositivo</dt>
@@ -311,7 +302,7 @@ function getWeatherConnectionStatus(health: {
       status: "online",
       title: "Conectado",
       subtitle: "Recibiendo lecturas",
-      description: "La estación meteorológica ya envió datos por HTTP y el backend los aceptó correctamente.",
+      description: "La estación está enviando datos y se están guardando correctamente.",
       iconTone: "bg-emerald-50 text-emerald-700",
       textTone: "text-emerald-700",
     };
@@ -322,7 +313,7 @@ function getWeatherConnectionStatus(health: {
       status: "offline",
       title: "Sin conexión",
       subtitle: "Lecturas detenidas",
-      description: "Existe una estación registrada, pero no se reciben lecturas recientes desde el endpoint meteorológico.",
+      description: "La estación está registrada, pero no se reciben lecturas recientes. Revisa su energía, cable de red e Internet.",
       iconTone: "bg-rose-50 text-rose-700",
       textTone: "text-rose-700",
     };
@@ -332,7 +323,7 @@ function getWeatherConnectionStatus(health: {
     status: "empty",
     title: "Esperando conexión",
     subtitle: "Sin lecturas todavía",
-    description: "Cuando el ESP32 o Raspberry Pi envíe una lectura meteorológica válida, esta tarjeta confirmará la conexión.",
+    description: "Cuando llegue la primera lectura de tu estación, esta tarjeta confirmará la conexión.",
     iconTone: "bg-slate-100 text-slate-600",
     textTone: "text-slate-950",
   };
