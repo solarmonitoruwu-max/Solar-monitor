@@ -2,12 +2,20 @@ import { LogOut, Menu, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
 import { useLocation } from "@/lib/router";
-import logo1 from "@/assets/logo1.jpeg";
 import logo2 from "@/assets/logo2.png";
 
 interface TopbarProps {
   onMenuClick: () => void;
 }
+
+const PAGE_TITLES: Record<string, string> = {
+  "/app/dashboard": "Panel de energía",
+  "/app/devices": "Dispositivos",
+  "/app/monitoring": "Monitoreo",
+  "/app/weather-station": "Meteorología",
+  "/app/help": "Ayuda",
+  "/app/users": "Usuarios",
+};
 
 export function Topbar({ onMenuClick }: TopbarProps) {
   const { user, logout } = useAuth();
@@ -24,34 +32,27 @@ export function Topbar({ onMenuClick }: TopbarProps) {
         <Button variant="ghost" size="icon" className="text-slate-600 md:hidden" onClick={onMenuClick} aria-label="Abrir menu lateral">
           <Menu className="h-5 w-5" />
         </Button>
-        <div className="hidden items-center gap-4 rounded-full border border-slate-200/80 bg-white/75 px-5 py-2 shadow-sm sm:flex">
-          <img
-            src={logo2}
-            alt="Instituto de Tecnologias Sudamericano"
-            className="h-10 w-auto max-w-[300px] object-contain opacity-90"
-          />
-          {isDashboard ? (
-            <Button
-              type="button"
-              variant="outline"
-              className="h-9 rounded-full border-slate-200 bg-white/90 px-3 text-slate-900 hover:bg-slate-50"
-              onClick={refreshDashboard}
-            >
-              <RefreshCw className="h-4 w-4" />
-              Actualizar
-            </Button>
-          ) : null}
-        </div>
+        <p className="text-lg font-black text-slate-950">{PAGE_TITLES[location.pathname] ?? "Solar Monitor"}</p>
+        {isDashboard ? (
+          <Button
+            type="button"
+            variant="outline"
+            className="h-9 rounded-full border-slate-200 bg-white/90 px-3 text-slate-900 hover:bg-slate-50"
+            onClick={refreshDashboard}
+            aria-label="Actualizar panel"
+          >
+            <RefreshCw className="h-4 w-4" />
+            <span className="hidden sm:inline">Actualizar</span>
+          </Button>
+        ) : null}
       </div>
 
       <div className="flex items-center gap-3">
-        <div className="hidden items-center gap-3 rounded-full border border-slate-200/90 bg-white/80 px-4 py-2 lg:flex">
-          <img src={logo1} alt="Solar Monitor" className="h-11 w-11 rounded-full object-cover ring-1 ring-slate-200" />
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.22em] text-emerald-700">Solar Monitor</p>
-            <p className="text-xs text-slate-500">Dashboard IoT</p>
-          </div>
-        </div>
+        <img
+          src={logo2}
+          alt="Instituto de Tecnologias Sudamericano"
+          className="hidden h-10 w-auto max-w-[220px] border-r border-slate-200 pr-4 object-contain opacity-90 lg:block"
+        />
         <div className="hidden text-right sm:block">
           <p className="text-sm font-bold text-slate-900">{user?.name}</p>
           <p className="text-xs text-slate-500">{user?.role === "admin" ? "Administrador" : "Usuario operativo"}</p>

@@ -87,6 +87,7 @@ export function NavLink({
     <a
       href={to}
       className={resolvedClassName}
+      aria-current={isActive ? "page" : undefined}
       onClick={(event) => {
         event.preventDefault();
         navigate(to);

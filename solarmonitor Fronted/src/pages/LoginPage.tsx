@@ -167,7 +167,7 @@ export function LoginPage() {
 
             <div className="max-w-2xl space-y-5">
               <p className="text-sm font-bold uppercase tracking-[0.3em] text-emerald-700">Monitoreo fotovoltaico</p>
-              <h1 className="max-w-2xl text-5xl font-black leading-[1.02] tracking-tight text-slate-950 xl:text-6xl">
+              <h1 className="max-w-2xl text-4xl font-black leading-[1.08] tracking-tight text-slate-950 xl:text-5xl">
                 Control visual y claro para generación, consumo e históricos solares.
               </h1>
               <p className="max-w-xl text-lg leading-8 text-slate-600">

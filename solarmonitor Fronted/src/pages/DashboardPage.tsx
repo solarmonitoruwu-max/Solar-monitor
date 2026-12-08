@@ -14,6 +14,8 @@ import { toast } from "sonner";
 import { EnergyAreaChart } from "@/components/charts/EnergyAreaChart";
 import { EnergyBarChart } from "@/components/charts/EnergyBarChart";
 import { Button } from "@/components/ui/button";
+import logo1 from "@/assets/logo1.jpeg";
+import { useAuth } from "@/context/AuthContext";
 import { useDashboard } from "@/hooks/useDashboard";
 import { useDevices } from "@/hooks/useDevices";
 import { useNavigate } from "@/lib/router";
@@ -32,6 +34,7 @@ import {
   getDashboardAvailability,
   isReadingStale,
 } from "@/utils/dashboardStatus";
+import { drawReport } from "@/utils/reportPdf";
 
 const RANGE_OPTIONS: Array<{ value: DashboardRangeFilter; label: string }> = [
   { value: "today", label: "Hoy" },
@@ -51,6 +54,7 @@ type ReportPoint = EnergyPoint & { hasGeneration: boolean; hasConsumption: boole
 
 export function DashboardPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [chartType, setChartType] = useState<"area" | "bar">("area");
   const [selectedRange, setSelectedRange] = useState<DashboardRangeFilter>("24h");
   const [selectedGranularity, setSelectedGranularity] = useState<ChartGranularity>("hour");
@@ -134,53 +138,25 @@ export function DashboardPage() {
       const reportChartData = aggregateHistoryForReport(reportReadings, selectedGranularity);
       const reportSummary = summarizeReportData(reportChartData);
       const pdf = new jsPDF({ unit: "mm", format: "a4" });
-      let y = 16;
-
-      const writeBlock = (title: string, lines: string[]) => {
-        if (y > 265) {
-          pdf.addPage();
-          y = 16;
-        }
-
-        pdf.setFont("helvetica", "bold");
-        pdf.setFontSize(13);
-        pdf.text(title, 16, y);
-        y += 7;
-
-        pdf.setFont("helvetica", "normal");
-        pdf.setFontSize(10);
-
-        lines.forEach((line) => {
-          const wrapped = pdf.splitTextToSize(line, 178);
-          if (y + wrapped.length * 5 > 280) {
-            pdf.addPage();
-            y = 16;
-          }
-          pdf.text(wrapped, 16, y);
-          y += wrapped.length * 5 + 1.5;
-        });
-
-        y += 3;
-      };
-
-      writeBlock("Reporte Solar Monitor", [
-        `Generado: ${new Date().toLocaleString("es-EC")}`,
-        `Fecha seleccionada: ${formatReportDate(reportDate)}`,
-        `Granularidad seleccionada: ${selectedGranularityLabel}`,
-        `Lecturas encontradas: ${reportReadings.length}`,
-        `Promedio generacion: ${formatNumberKw(reportSummary.averageGeneration)}`,
-        `Promedio consumo: ${formatNumberKw(reportSummary.averageConsumption)}`,
-        `Balance promedio: ${formatNumberKw(reportSummary.averageBalance)}`,
-      ]);
-
-      writeBlock(
-        "Serie del dia seleccionado",
-        reportChartData.length
-          ? reportChartData.map((point) => (
-              `${formatTooltipLabel(point.timestamp, selectedGranularity)} | Generación: ${point.hasGeneration ? `${point.generationPowerKw.toFixed(2)} kW` : "Sin datos"} | Consumo: ${point.hasConsumption ? `${point.consumptionPowerKw.toFixed(2)} kW` : "Sin datos"} | Balance: ${point.powerBalanceKw === undefined ? "No comparable" : `${point.powerBalanceKw.toFixed(2)} kW`}`
-            ))
-          : ["No existen lecturas para la fecha seleccionada."],
-      );
+      drawReport(pdf, {
+        userName: user?.name ?? "Usuario",
+        dateLabel: formatReportDate(reportDate),
+        granularityLabel: selectedGranularityLabel,
+        generatedAt: new Date().toLocaleString("es-EC"),
+        readingCount: reportReadings.length,
+        logo: await loadImageAsDataUrl(logo1),
+        summary: [
+          { label: "Generación promedio", value: formatReportKw(reportSummary.averageGeneration) },
+          { label: "Consumo promedio", value: formatReportKw(reportSummary.averageConsumption) },
+          { label: "Balance promedio", value: formatReportKw(reportSummary.averageBalance) },
+        ],
+        rows: reportChartData.map((point) => ({
+          time: formatTooltipLabel(point.timestamp, selectedGranularity),
+          generation: formatReportKw(point.hasGeneration ? point.generationPowerKw : null),
+          consumption: formatReportKw(point.hasConsumption ? point.consumptionPowerKw : null),
+          balance: formatReportKw(point.powerBalanceKw ?? null),
+        })),
+      });
 
       pdf.save(`solar-monitor-${reportDate}-${selectedGranularity}.pdf`);
     } catch (error) {
@@ -426,6 +402,25 @@ export function DashboardPage() {
       </section>
     </div>
   );
+}
+
+function formatReportKw(value: number | null) {
+  return value === null ? "Sin datos" : `${value.toFixed(2)} kW`;
+}
+
+// Si el logo no se puede leer, el reporte se genera sin el.
+async function loadImageAsDataUrl(url: string) {
+  try {
+    const blob = await (await fetch(url)).blob();
+    return await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return undefined;
+  }
 }
 
 async function fetchDeviceHistoryForDay(start: Date, end: Date) {
