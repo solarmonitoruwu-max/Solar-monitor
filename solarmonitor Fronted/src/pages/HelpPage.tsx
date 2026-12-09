@@ -16,6 +16,7 @@ import {
   TerminalSquare,
   Wifi,
 } from "lucide-react";
+import { publicServerUrl, ServerAddressCard } from "@/components/common/ServerAddressCard";
 import { NavLink } from "@/lib/router";
 
 const helpSections = [
@@ -158,6 +159,8 @@ export function HelpPage() {
         </div>
       </section>
 
+      <ServerAddressCard />
+
       <section className="surface-card rounded-[2rem] p-5">
         <SectionTitle icon={<ListChecks />} title="Índice" />
         <nav className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4" aria-label="Secciones de ayuda">
@@ -220,7 +223,7 @@ export function HelpPage() {
           id="panel-solar"
           icon={<SunMedium />}
           title="Conectar panel solar"
-          endpoint="BACKEND_URL/api/ingestion/devices/DEVICE_ID/readings"
+          endpoint={`${publicServerUrl()}/api/ingestion/devices/DEVICE_ID/readings`}
           notes={[
             "Usa este endpoint para generación, consumo o ambos.",
             "El DEVICE_KEY se envía en el header x-device-key.",
@@ -231,7 +234,7 @@ export function HelpPage() {
           id="meteorologia"
           icon={<CloudSun />}
           title="Conectar estación meteorológica"
-          endpoint="BACKEND_URL/api/ingestion/devices/DEVICE_ID/weather-readings"
+          endpoint={`${publicServerUrl()}/api/ingestion/devices/DEVICE_ID/weather-readings`}
           notes={[
             "Usa este endpoint para temperatura, humedad, irradiancia y viento.",
             "También usa el mismo header x-device-key.",
@@ -248,12 +251,12 @@ export function HelpPage() {
         <div className="mt-5 grid gap-4 lg:grid-cols-2">
           <ExampleBlock
             title="Endpoint solar"
-            endpoint="POST BACKEND_URL/api/ingestion/devices/DEVICE_ID/readings"
+            endpoint={`POST ${publicServerUrl()}/api/ingestion/devices/DEVICE_ID/readings`}
             payload={solarPayload}
           />
           <ExampleBlock
             title="Endpoint meteorológico"
-            endpoint="POST BACKEND_URL/api/ingestion/devices/DEVICE_ID/weather-readings"
+            endpoint={`POST ${publicServerUrl()}/api/ingestion/devices/DEVICE_ID/weather-readings`}
             payload={weatherPayload}
           />
         </div>

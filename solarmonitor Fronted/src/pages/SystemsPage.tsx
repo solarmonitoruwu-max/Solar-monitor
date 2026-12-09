@@ -2,6 +2,7 @@ import { FormEvent, ReactNode, useMemo, useState } from "react";
 import { ChevronDown, CloudSun, Copy, Cpu, Download, KeyRound, PlugZap, Plus, SunMedium, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
+import { publicServerUrl, ServerAddressCard } from "@/components/common/ServerAddressCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -137,6 +138,8 @@ export function SystemsPage() {
       <div className="surface-panel rounded-[1.75rem] border border-emerald-200/80 bg-emerald-50/85 p-4 text-sm text-emerald-900 shadow-[0_18px_35px_rgba(16,185,129,0.08)]">
         Flujo recomendado: registra el ESP32 o Raspberry Pi, copia el DEVICE_ID y DEVICE_KEY, selecciona el tipo de conexión y usa el endpoint que se muestra abajo.
       </div>
+
+      <ServerAddressCard />
 
       <ConnectionModeSelector value={connectionMode} onChange={setConnectionMode} />
 
@@ -338,9 +341,8 @@ export function SystemsPage() {
               </div>
             ) : null}
             <div className="mt-4 space-y-3 rounded-2xl border border-slate-200 bg-slate-50/90 p-4 text-sm leading-6 text-slate-600">
-              <p>La ruta de Windows del log no va en el ESP32; solo usa la URL pública HTTPS.</p>
               <p>El ESP32 puede enviar datos desde cualquier red con Internet usando BACKEND_URL. Para HTTPS usa WiFiClientSecure.</p>
-              <pre className="overflow-x-auto rounded-xl bg-slate-950 p-3 font-mono text-[11px] leading-5 text-emerald-100">{`const char* BACKEND_URL = "BACKEND_URL_DE_TU_DISPOSITIVO";
+              <pre className="overflow-x-auto rounded-xl bg-slate-950 p-3 font-mono text-[11px] leading-5 text-emerald-100">{`const char* BACKEND_URL = "${publicServerUrl()}";
 const char* DEVICE_ID = "DEVICE_ID_GENERADO";
 const char* DEVICE_KEY = "DEVICE_KEY_GENERADO";`}</pre>
             </div>
